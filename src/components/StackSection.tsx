@@ -8,15 +8,15 @@ export function StackSection() {
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div>
-          <span className="font-mono text-xs tracking-wider text-emerald-400">
+          <span className="font-mono text-xs tracking-wider text-[#e85a3c]">
             03 // STACK &amp; RUNTIME
           </span>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+          <h2 className="font-editorial mt-2 text-3xl font-normal tracking-tight text-[#f7f0e6] sm:text-4xl">
             Core languages, AI frameworks &amp; infrastructure.
           </h2>
-          <p className="mt-2 max-w-2xl text-sm text-slate-400">
-            Tools I reach for when building low-latency backend services, production LLM
-            workflows, and clean full-stack applications.
+          <p className="mt-2 max-w-2xl text-sm text-[#b2a395]">
+            Tools I reach for when building low-latency backend services,
+            production LLM workflows, and clean full-stack applications.
           </p>
         </div>
 
@@ -24,24 +24,23 @@ export function StackSection() {
           {portfolioData.stack.map((category) => (
             <div
               key={category.id}
-              className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+              className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
             >
-              {/* Manifest header */}
-              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[#0a0e14] px-5 py-3 font-mono text-xs">
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[#130e11] px-5 py-3 font-mono text-xs">
                 <div className="flex items-center gap-2">
-                  <span className="text-emerald-400">$</span>
-                  <span className="text-slate-300">{category.command}</span>
+                  <span className="text-[#e85a3c]">$</span>
+                  <span className="text-[#d5c6b8]">{category.command}</span>
                 </div>
-                <span className="text-[11px] text-slate-500">
+                <span className="text-[11px] text-[#9a8b7e]">
                   {category.items.length} entries
                 </span>
               </div>
 
               <div className="p-5">
-                <h3 className="text-base font-semibold text-white">
+                <h3 className="font-editorial text-xl font-medium text-[#f7f0e6]">
                   {category.label}
                 </h3>
-                <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                <p className="mt-1 text-xs leading-relaxed text-[#b2a395]">
                   {category.description}
                 </p>
 
@@ -49,11 +48,11 @@ export function StackSection() {
                   {category.items.map((item) => (
                     <div
                       key={item.name}
-                      className="inline-flex items-center gap-2 rounded-md border border-slate-800 bg-[#080c12] px-3 py-1.5 font-mono text-xs text-slate-200 transition-colors hover:border-emerald-500/40"
+                      className="inline-flex items-center gap-2 rounded-full border border-[#f4ede2]/12 bg-[#120d10] px-3 py-1.5 font-mono text-xs text-[#e5d8ca] transition-colors hover:border-[#e4b269]/45"
                     >
                       <span>{item.name}</span>
                       {item.tag && (
-                        <span className="text-[10px] text-slate-500">
+                        <span className="text-[10px] text-[#9a8b7e]">
                           [{item.tag}]
                         </span>
                       )}

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { portfolioData } from "@/data/portfolio";
 import type { LandmarkId } from "@/data/world";
 
 export interface InteractiveTerminalProps {
+  theme?: "dark" | "light";
   onWarpLandmark?: (id: LandmarkId) => void;
   onOverview?: () => void;
   worldStats?: {
@@ -61,14 +62,24 @@ const KNOWN_COMMANDS = [
   "clear",
 ];
 
-const toneClassMap: Record<NonNullable<OutputLine["tone"]>, string> = {
-  default: "text-slate-300",
-  emerald: "text-emerald-400",
-  cyan: "text-sky-400",
-  amber: "text-amber-300",
-  violet: "text-violet-400",
-  muted: "text-slate-500",
-  error: "text-rose-400",
+const darkToneMap: Record<NonNullable<OutputLine["tone"]>, string> = {
+  default: "text-[#e5d8ca]",
+  emerald: "text-[#67b7a4]",
+  cyan: "text-[#8eb9e0]",
+  amber: "text-[#e4b269]",
+  violet: "text-[#e8856c]",
+  muted: "text-[#9a8b7e]",
+  error: "text-[#f06e52]",
+};
+
+const lightToneMap: Record<NonNullable<OutputLine["tone"]>, string> = {
+  default: "text-[#29231f]",
+  emerald: "text-[#1d6e5c]",
+  cyan: "text-[#2048d5]",
+  amber: "text-[#9a5c14]",
+  violet: "text-[#b84023]",
+  muted: "text-[#6c6157]",
+  error: "text-[#c93823]",
 };
 
 function makeInitialEntries(): TerminalEntry[] {
@@ -81,7 +92,7 @@ function makeInitialEntries(): TerminalEntry[] {
         { id: "b1", text: `${name} :: ${role}`, tone: "emerald" },
         {
           id: "b2",
-          text: `focus     => backend systems, distributed APIs, AI/LLM engineering`,
+          text: `focus     => ${portfolioData.about.pillars.map((p) => p.title).join(", ")}`,
           tone: "cyan",
         },
         {
@@ -91,7 +102,7 @@ function makeInitialEntries(): TerminalEntry[] {
         },
         {
           id: "b4",
-          text: `hint      => type 'help' or click a command chip below`,
+          text: "hint      => type 'help' or click a command chip below",
           tone: "muted",
         },
       ],
@@ -100,6 +111,7 @@ function makeInitialEntries(): TerminalEntry[] {
 }
 
 export function InteractiveTerminal({
+  theme = "dark",
   onWarpLandmark,
   onOverview,
   worldStats,
@@ -112,6 +124,9 @@ export function InteractiveTerminal({
   const outputRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const counterRef = useRef(10);
+
+  const isLight = theme === "light";
+  const toneClassMap = isLight ? lightToneMap : darkToneMap;
 
   const nextId = () => {
     counterRef.current += 1;
@@ -130,6 +145,32 @@ export function InteractiveTerminal({
       el.scrollIntoView({ behavior: "smooth" });
     }
   };
+
+  const stackObject = useMemo(() => {
+    const obj: Record<string, string[]> = {};
+    for (const cat of portfolioData.stack) {
+      obj[cat.id] = cat.items.map((item) => item.name);
+    }
+    return obj;
+  }, []);
+
+  const apiPayload = useMemo(
+    () =>
+      JSON.stringify(
+        {
+          engineer: portfolioData.identity.name,
+          role: portfolioData.identity.role,
+          specialties: portfolioData.about.pillars.map((p) => p.title),
+          primary_stack: stackObject,
+          featured_systems: portfolioData.projects.map((p) => p.name),
+          status: portfolioData.identity.availability,
+          contact: portfolioData.identity.email,
+        },
+        null,
+        2
+      ),
+    [stackObject]
+  );
 
   const executeCommand = (rawCommand: string) => {
     const trimmed = rawCommand.trim();
@@ -153,7 +194,7 @@ export function InteractiveTerminal({
         { id: nextId(), text: "  whoami            Profile summary & core focus", tone: "default" },
         { id: nextId(), text: "  ls projects/      List featured backend & AI systems", tone: "default" },
         { id: nextId(), text: "  cat stack.json    Dump primary languages & tooling", tone: "default" },
-        { id: nextId(), text: "  curl /health      Inspect simulated cluster telemetry", tone: "default" },
+        { id: nextId(), text: "  curl /health      Inspect cluster telemetry metrics", tone: "default" },
         { id: nextId(), text: "  experience        Print recent engineering git log", tone: "default" },
         { id: nextId(), text: "  contact           Show email & social endpoints", tone: "default" },
         ...(onWarpLandmark
@@ -165,7 +206,7 @@ export function InteractiveTerminal({
               },
               {
                 id: nextId(),
-                text: "  scan              Show discovered chapters & hidden memory shards",
+                text: "  scan              Show discovered sanctuaries & memory echoes",
                 tone: "cyan" as const,
               },
               {
@@ -188,39 +229,77 @@ export function InteractiveTerminal({
       lines = [
         { id: nextId(), text: `name     : ${name}`, tone: "emerald" },
         { id: nextId(), text: `role     : ${role}`, tone: "cyan" },
-        { id: nextId(), text: `strength : High-throughput APIs, Postgres/Redis, RAG & Agentic AI`, tone: "violet" },
+        {
+          id: nextId(),
+          text: `pillars  : ${portfolioData.about.pillars.map((p) => p.title).join(" · ")}`,
+          tone: "violet",
+        },
         { id: nextId(), text: `location : ${location}`, tone: "default" },
         { id: nextId(), text: `status   : ${availabilityLabel}`, tone: "amber" },
       ];
-    } else if (normalized === "ls" || normalized === "ls projects" || normalized === "ls projects/") {
+    } else if (
+      normalized === "ls" ||
+      normalized === "ls projects" ||
+      normalized === "ls projects/"
+    ) {
       lines = [
-        { id: nextId(), text: "drwxr-xr-x  systems/ (4 featured repositories)", tone: "muted" },
+        {
+          id: nextId(),
+          text: `drwxr-xr-x  systems/ (${portfolioData.projects.length} featured repositories)`,
+          tone: "muted",
+        },
         ...portfolioData.projects.map((p) => ({
           id: nextId(),
           text: `  [${p.status.padEnd(11)}] ${p.slug.padEnd(14)} — ${p.tagline}`,
-          tone: (p.categories.includes("ai") ? "violet" : "cyan") as OutputLine["tone"],
+          tone: (p.categories.includes("ai")
+            ? "violet"
+            : "cyan") as OutputLine["tone"],
         })),
-        { id: nextId(), text: "Tip: run `cd projects` to inspect architecture diagrams.", tone: "muted" },
+        {
+          id: nextId(),
+          text: onWarpLandmark
+            ? "Tip: run `warp forge` to inspect architecture sculptures."
+            : "Tip: run `cd projects` to inspect architecture diagrams.",
+          tone: "muted",
+        },
       ];
     } else if (normalized === "cat stack.json" || normalized === "stack") {
+      const tones: OutputLine["tone"][] = ["cyan", "violet", "emerald", "amber"];
+      const cats = portfolioData.stack;
       lines = [
         { id: nextId(), text: "{", tone: "muted" },
-        { id: nextId(), text: '  "languages": ["Python", "TypeScript", "Go", "SQL"],', tone: "cyan" },
-        { id: nextId(), text: '  "ai_engineering": ["RAG", "pgvector", "Tool Calling", "Evals", "vLLM"],', tone: "violet" },
-        { id: nextId(), text: '  "backend": ["FastAPI", "Node.js", "PostgreSQL", "Redis", "Kafka", "gRPC"],', tone: "emerald" },
-        { id: nextId(), text: '  "frontend_infra": ["Next.js", "React", "Docker", "Kubernetes", "OpenTelemetry"]', tone: "amber" },
+        ...cats.map((cat, idx) => ({
+          id: nextId(),
+          text: `  "${cat.id}": ${JSON.stringify(cat.items.map((i) => i.name))}${idx < cats.length - 1 ? "," : ""}`,
+          tone: tones[idx % tones.length],
+        })),
         { id: nextId(), text: "}", tone: "muted" },
       ];
     } else if (normalized === "curl /health" || normalized === "health") {
+      const metricsObj: Record<string, string> = {};
+      for (const m of portfolioData.heroMetrics) {
+        metricsObj[m.label.toLowerCase()] = m.value;
+      }
       lines = [
-        { id: nextId(), text: "HTTP/2 200 OK  content-type: application/json", tone: "emerald" },
-        { id: nextId(), text: '{', tone: "muted" },
-        { id: nextId(), text: '  "service": "estifanos-portfolio-core",', tone: "default" },
-        { id: nextId(), text: '  "status": "healthy",', tone: "emerald" },
-        { id: nextId(), text: '  "api_p99_ms": 38.4,', tone: "amber" },
-        { id: nextId(), text: '  "llm_router": { "cache_hit_ratio": 0.44, "ttft_p95_ms": 340 },', tone: "violet" },
-        { id: nextId(), text: '  "open_to_work": true', tone: "cyan" },
-        { id: nextId(), text: '}', tone: "muted" },
+        {
+          id: nextId(),
+          text: "HTTP/2 200 OK  content-type: application/json",
+          tone: "emerald",
+        },
+        {
+          id: nextId(),
+          text: JSON.stringify(
+            {
+              service: `${portfolioData.identity.handle}-portfolio-core`,
+              status: "healthy",
+              metrics: metricsObj,
+              availability: portfolioData.identity.availability,
+            },
+            null,
+            2
+          ),
+          tone: "default",
+        },
       ];
     } else if (normalized === "experience" || normalized === "git log") {
       lines = portfolioData.experience.map((exp) => ({
@@ -230,12 +309,18 @@ export function InteractiveTerminal({
       }));
       lines.push({
         id: nextId(),
-        text: "Run `cd experience` for full impact metrics.",
+        text: onWarpLandmark
+          ? "Run `warp chronicle` for full engineering strata."
+          : "Run `cd experience` for full impact metrics.",
         tone: "muted",
       });
     } else if (normalized === "contact") {
       lines = [
-        { id: nextId(), text: `email    => ${portfolioData.identity.email}`, tone: "emerald" },
+        {
+          id: nextId(),
+          text: `email    => ${portfolioData.identity.email}`,
+          tone: "emerald",
+        },
         ...portfolioData.identity.socials.map((s) => ({
           id: nextId(),
           text: `${s.label.toLowerCase().padEnd(8)} => ${s.handle}`,
@@ -247,24 +332,28 @@ export function InteractiveTerminal({
         { id: nextId(), text: "CLUSTER DISCOVERY SCAN:", tone: "emerald" },
         {
           id: nextId(),
-          text: `  landmarks : ${worldStats.landmarksFound} / ${worldStats.totalLandmarks} awakened`,
+          text: `  sanctuaries : ${worldStats.landmarksFound} / ${worldStats.totalLandmarks} awakened`,
           tone: "cyan",
         },
         {
           id: nextId(),
-          text: `  shards    : ${worldStats.shardsFound} / ${worldStats.totalShards} memory fragments recovered`,
+          text: `  echoes      : ${worldStats.shardsFound} / ${worldStats.totalShards} latent fragments recovered`,
           tone: "violet",
         },
         {
           id: nextId(),
-          text: "  hint      : try wandering past the outer rings — even behind where you spawned.",
+          text: "  hint        : try wandering past the outer ridges — even behind arrival.",
           tone: "muted",
         },
       ];
     } else if (normalized === "overview" && onOverview) {
       onOverview();
       lines = [
-        { id: nextId(), text: "Camera pulling back to panoramic cluster view...", tone: "emerald" },
+        {
+          id: nextId(),
+          text: "Camera pulling back to panoramic cluster view...",
+          tone: "emerald",
+        },
       ];
     } else if (normalized.startsWith("warp ") && onWarpLandmark) {
       const target = normalized.replace("warp ", "").trim();
@@ -288,7 +377,11 @@ export function InteractiveTerminal({
       if (dest) {
         onWarpLandmark(dest);
         lines = [
-          { id: nextId(), text: `Engaging thrusters -> warping to [${dest}]...`, tone: "emerald" },
+          {
+            id: nextId(),
+            text: `Engaging thrusters -> warping to [${dest}]...`,
+            tone: "emerald",
+          },
         ];
       } else {
         lines = [
@@ -323,12 +416,20 @@ export function InteractiveTerminal({
       if (onWarpLandmark && warpFallback[target]) {
         onWarpLandmark(warpFallback[target]);
         lines = [
-          { id: nextId(), text: `Warping to ${warpFallback[target]}...`, tone: "emerald" },
+          {
+            id: nextId(),
+            text: `Warping to ${warpFallback[target]}...`,
+            tone: "emerald",
+          },
         ];
       } else if (sectionId) {
         scrollToSection(sectionId);
         lines = [
-          { id: nextId(), text: `Navigating to #${sectionId}...`, tone: "emerald" },
+          {
+            id: nextId(),
+            text: `Navigating to #${sectionId}...`,
+            tone: "emerald",
+          },
         ];
       } else {
         lines = [
@@ -380,56 +481,66 @@ export function InteractiveTerminal({
       }
     } else if (e.key === "Tab") {
       e.preventDefault();
-      const match = KNOWN_COMMANDS.find((cmd) =>
-        cmd.startsWith(input.toLowerCase())
-      );
-      if (match) setInput(match);
+      const lower = input.toLowerCase();
+      const matches = KNOWN_COMMANDS.filter((cmd) => cmd.startsWith(lower));
+      if (matches.length === 0) return;
+      const exactIdx = matches.indexOf(lower);
+      const nextMatch =
+        exactIdx >= 0 ? matches[(exactIdx + 1) % matches.length] : matches[0];
+      setInput(nextMatch);
     }
   };
 
-  const apiPayload = JSON.stringify(
-    {
-      engineer: portfolioData.identity.name,
-      role: portfolioData.identity.role,
-      specialties: [
-        "Distributed Backends & APIs",
-        "AI / LLM Engineering (RAG, Agents, Evals)",
-        "Full-Stack TypeScript & Next.js",
-      ],
-      primary_stack: {
-        backend: ["Python", "Go", "Node.js", "PostgreSQL", "Redis", "Kafka"],
-        ai: ["Hybrid RAG", "pgvector", "Tool Calling", "LLM Evals", "vLLM"],
-        frontend: ["Next.js", "React", "TypeScript", "Tailwind CSS"],
-      },
-      status: portfolioData.identity.availability,
-      contact: portfolioData.identity.email,
-    },
-    null,
-    2
-  );
+  const shellBorder = isLight
+    ? "border-[#161314]/15 bg-[#efe8dc]"
+    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] terminal-shadow";
+  const topBarBg = isLight
+    ? "border-[#161314]/12 bg-[#e5dccd]"
+    : "border-[var(--border-subtle)] bg-[#130e11]";
+  const switcherBg = isLight
+    ? "border-[#161314]/15 bg-[#f7f2ea]"
+    : "border-[var(--border-subtle)] bg-[#0f0b0d]";
+  const chipClass = isLight
+    ? "border-[#161314]/15 bg-[#f7f2ea] text-[#352f29] hover:border-[#2048d5] hover:text-[#2048d5]"
+    : "border-[#f4ede2]/14 bg-[#1c1519] text-[#d5c6b8] hover:border-[#e85a3c]/60 hover:text-[#f6c98e]";
 
   return (
-    <div className="terminal-shadow flex flex-col overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+    <div
+      className={`flex flex-col overflow-hidden rounded-xl border ${shellBorder}`}
+    >
       {/* Terminal window top chrome */}
-      <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[#0a0e14] px-4 py-2.5">
+      <div
+        className={`flex items-center justify-between border-b px-4 py-2.5 ${topBarBg}`}
+      >
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
-          <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
-          <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
-          <span className="ml-2 font-mono text-[11px] text-slate-500">
-            zsh — {portfolioData.identity.handle}@{portfolioData.identity.hostname}
+          <span className="h-2.5 w-2.5 rounded-full bg-[#e85a3c]/85" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#e4b269]/85" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#67b7a4]/85" />
+          <span
+            className={`ml-2 font-mono text-[11px] ${
+              isLight ? "text-[#5c5249]" : "text-[#9a8b7e]"
+            }`}
+          >
+            zsh — {portfolioData.identity.handle}@
+            {portfolioData.identity.hostname}
           </span>
         </div>
 
         {/* Shell / JSON API switcher */}
-        <div className="flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[#070a0f] p-0.5 font-mono text-[11px]">
+        <div
+          className={`flex items-center gap-1 rounded-md border p-0.5 font-mono text-[11px] ${switcherBg}`}
+        >
           <button
             type="button"
             onClick={() => setActiveTab("shell")}
             className={`rounded px-2 py-0.5 transition-colors ${
               activeTab === "shell"
-                ? "bg-emerald-500/20 text-emerald-300"
-                : "text-slate-500 hover:text-slate-300"
+                ? isLight
+                  ? "bg-[#2048d5]/15 text-[#2048d5]"
+                  : "bg-[#e85a3c]/20 text-[#f6c98e]"
+                : isLight
+                  ? "text-[#6c6157] hover:text-[#161314]"
+                  : "text-[#9a8b7e] hover:text-[#f4ede2]"
             }`}
           >
             shell
@@ -439,8 +550,12 @@ export function InteractiveTerminal({
             onClick={() => setActiveTab("api")}
             className={`rounded px-2 py-0.5 transition-colors ${
               activeTab === "api"
-                ? "bg-sky-500/20 text-sky-300"
-                : "text-slate-500 hover:text-slate-300"
+                ? isLight
+                  ? "bg-[#2048d5]/15 text-[#2048d5]"
+                  : "bg-[#67b7a4]/20 text-[#7bd1bd]"
+                : isLight
+                  ? "text-[#6c6157] hover:text-[#161314]"
+                  : "text-[#9a8b7e] hover:text-[#f4ede2]"
             }`}
           >
             GET /profile
@@ -460,9 +575,13 @@ export function InteractiveTerminal({
               <div key={entry.id} className="mb-3 last:mb-1">
                 {entry.command && (
                   <div className="flex items-center gap-2">
-                    <span className="text-emerald-400">➜</span>
-                    <span className="text-sky-400">~</span>
-                    <span className="text-slate-100">{entry.command}</span>
+                    <span className={toneClassMap.emerald}>➜</span>
+                    <span className={toneClassMap.amber}>~</span>
+                    <span
+                      className={isLight ? "text-[#161314]" : "text-[#f4ede2]"}
+                    >
+                      {entry.command}
+                    </span>
                   </div>
                 )}
                 <div className="mt-1 space-y-0.5 pl-4">
@@ -482,8 +601,8 @@ export function InteractiveTerminal({
 
             {/* Active input line */}
             <div className="mt-2 flex items-center gap-2">
-              <span className="text-emerald-400">➜</span>
-              <span className="text-sky-400">~</span>
+              <span className={toneClassMap.emerald}>➜</span>
+              <span className={toneClassMap.amber}>~</span>
               <input
                 ref={inputRef}
                 type="text"
@@ -494,14 +613,24 @@ export function InteractiveTerminal({
                 aria-label="Terminal command input"
                 spellCheck={false}
                 autoComplete="off"
-                className="w-full bg-transparent font-mono text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none"
+                className={`w-full bg-transparent font-mono text-xs focus:outline-none ${
+                  isLight
+                    ? "text-[#161314] placeholder:text-[#7c7167]"
+                    : "text-[#f4ede2] placeholder:text-[#7d6e63]"
+                }`}
               />
             </div>
           </div>
 
           {/* Quick-run command bar */}
-          <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] bg-[#0a0e14]/90 px-3 py-2.5">
-            <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-slate-500">
+          <div
+            className={`flex flex-wrap items-center gap-1.5 border-t px-3 py-2.5 ${topBarBg}`}
+          >
+            <span
+              className={`mr-1 font-mono text-[10px] uppercase tracking-wider ${
+                isLight ? "text-[#6c6157]" : "text-[#9a8b7e]"
+              }`}
+            >
               quick_run:
             </span>
             {QUICK_COMMANDS.map((cmd) => (
@@ -509,7 +638,7 @@ export function InteractiveTerminal({
                 key={cmd}
                 type="button"
                 onClick={() => executeCommand(cmd)}
-                className="rounded border border-slate-700/70 bg-slate-900/80 px-2 py-0.5 font-mono text-[11px] text-slate-300 transition-colors hover:border-emerald-500/50 hover:text-emerald-300"
+                className={`rounded border px-2 py-0.5 font-mono text-[11px] transition-colors ${chipClass}`}
               >
                 {cmd}
               </button>
@@ -518,16 +647,28 @@ export function InteractiveTerminal({
         </>
       ) : (
         <div className="h-[360px] overflow-y-auto p-4 font-mono text-xs leading-relaxed sm:h-[390px]">
-          <div className="mb-3 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2 text-[11px]">
+          <div
+            className={`mb-3 flex items-center justify-between border-b pb-2 text-[11px] ${
+              isLight ? "border-[#161314]/12" : "border-[var(--border-subtle)]"
+            }`}
+          >
             <div>
-              <span className="text-emerald-400">GET</span>{" "}
-              <span className="text-slate-300">/api/v1/profile</span>
+              <span className={toneClassMap.emerald}>GET</span>{" "}
+              <span className={toneClassMap.default}>/api/v1/profile</span>
             </div>
-            <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-300">
+            <span
+              className={`rounded px-2 py-0.5 ${
+                isLight
+                  ? "bg-[#1d6e5c]/12 text-[#1d6e5c]"
+                  : "bg-[#67b7a4]/15 text-[#7bd1bd]"
+              }`}
+            >
               200 OK · 14ms
             </span>
           </div>
-          <pre className="whitespace-pre-wrap break-words text-sky-200/90">
+          <pre
+            className={`whitespace-pre-wrap break-words ${toneClassMap.default}`}
+          >
             {apiPayload}
           </pre>
         </div>

@@ -291,7 +291,7 @@ export const portfolioData = {
     {
       commitHash: "a8f4c21",
       role: "Senior Full-Stack & AI Backend Engineer",
-      company: "NovaScale AI (Placeholder)",
+      company: "NovaScale AI",
       location: "Remote",
       period: "2024 — Present",
       summary:
@@ -307,7 +307,7 @@ export const portfolioData = {
     {
       commitHash: "6d19e0b",
       role: "Backend & Distributed Systems Engineer",
-      company: "StreamLedger Systems (Placeholder)",
+      company: "StreamLedger Systems",
       location: "Remote",
       period: "2022 — 2024",
       summary:
@@ -322,7 +322,7 @@ export const portfolioData = {
     {
       commitHash: "3b07a94",
       role: "Full-Stack Software Engineer",
-      company: "CloudCraft Labs (Placeholder)",
+      company: "CloudCraft Labs",
       location: "Hybrid",
       period: "2020 — 2022",
       summary:

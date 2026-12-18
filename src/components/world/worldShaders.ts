@@ -596,3 +596,109 @@ export function createAuroraCurtainMaterial(
     `,
   });
 }
+
+/**
+ * 8. GPU-ANIMATED AMBIENT LATENT SPORES / MOTES SHADER
+ * Moves all 900 drifting spores to the vertex shader — zero per-frame CPU terrain calls or buffer uploads.
+ */
+export function createMoteFieldMaterial(
+  colorHex: number,
+  pointSize = 16.0
+): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: { value: 0 },
+      uColor: { value: new THREE.Color(colorHex) },
+      uOpacity: { value: 0.58 },
+      uSize: { value: pointSize },
+      uReducedMotion: { value: 0.0 },
+    },
+    vertexShader: /* glsl */ `
+      attribute float aPhase;
+      attribute float aFloorY;
+      attribute float aHeightOffset;
+
+      uniform float uTime;
+      uniform float uSize;
+      uniform float uReducedMotion;
+
+      varying float vAlpha;
+
+      void main() {
+        float motion = 1.0 - uReducedMotion * 0.85;
+        float rise = mod(aHeightOffset + uTime * 0.42 * motion, 27.0);
+        float sway = sin(uTime * 0.45 * motion + aPhase) * 1.15 * motion;
+
+        vec3 displaced = vec3(
+          position.x + sway,
+          aFloorY + 1.0 + rise,
+          position.z + cos(uTime * 0.35 * motion + aPhase * 1.3) * 0.85 * motion
+        );
+
+        vec4 mvPosition = modelViewMatrix * vec4(displaced, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        gl_PointSize = clamp(uSize / max(-mvPosition.z, 1.0), 1.5, 9.0);
+
+        float edgeFade = smoothstep(0.0, 3.0, rise) * smoothstep(27.0, 22.0, rise);
+        vAlpha = edgeFade;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      varying float vAlpha;
+
+      void main() {
+        float d = length(gl_PointCoord - vec2(0.5));
+        float soft = smoothstep(0.5, 0.08, d);
+        if (soft <= 0.01) discard;
+        gl_FragColor = vec4(uColor, soft * vAlpha * uOpacity);
+      }
+    `,
+  });
+}
+
+/**
+ * 9. GPU-ANIMATED DENOISING SWARM SHADER (The Latent Core)
+ * Interpolates 260 particles between Gaussian noise and crystalline torus entirely on the GPU.
+ */
+export function createDenoiseSwarmMaterial(
+  colorHex: number,
+  pointSize = 18.0
+): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uDenoise: { value: 0.5 },
+      uColor: { value: new THREE.Color(colorHex) },
+      uSize: { value: pointSize },
+    },
+    vertexShader: /* glsl */ `
+      attribute vec3 aNoisePos;
+      uniform float uDenoise;
+      uniform float uSize;
+
+      void main() {
+        vec3 pos = mix(aNoisePos, position, uDenoise);
+        vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        gl_PointSize = clamp(uSize / max(-mvPosition.z, 1.0), 1.8, 10.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor;
+
+      void main() {
+        float d = length(gl_PointCoord - vec2(0.5));
+        float soft = smoothstep(0.5, 0.06, d);
+        if (soft <= 0.01) discard;
+        gl_FragColor = vec4(uColor, soft * 0.85);
+      }
+    `,
+  });
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { portfolioData, type ProjectItem } from "@/data/portfolio";
 import {
   MEMORY_SHARDS,
@@ -45,23 +45,39 @@ export function StoryInspectorDrawer({
   onSetPalette,
   onOverview,
 }: StoryInspectorDrawerProps) {
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [contactMessage, setContactMessage] = useState("");
-  const [contactStatus, setContactStatus] = useState<"idle" | "sent" | "error">(
-    "idle"
-  );
+  const [contactWebsite, setContactWebsite] = useState("");
+  const [contactStatus, setContactStatus] = useState<
+    "idle" | "sending" | "sent" | "error"
+  >("idle");
   const [contactResponse, setContactResponse] = useState<string | null>(null);
   const [activeStackTab, setActiveStackTab] = useState<string>("all");
 
+  const isOpen = landmarkId !== null || shardId !== null;
+
   useEffect(() => {
+    if (!isOpen) return;
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    closeBtnRef.current?.focus();
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      previousFocusRef.current?.focus?.();
+    };
+  }, [isOpen, onClose]);
 
   const landmark = landmarkId
     ? WORLD_LANDMARKS.find((l) => l.id === landmarkId) ?? null
@@ -74,6 +90,7 @@ export function StoryInspectorDrawer({
 
   const pal = WORLD_PALETTES[paletteId];
   const isLight = pal.uiTheme === "light";
+  const accentBtnText = isLight ? "text-white" : "text-[#130d10]";
 
   const chapterIndex = landmark ? STORY_SEQUENCE.indexOf(landmark.id) : -1;
   const prevChapter =
@@ -97,7 +114,7 @@ export function StoryInspectorDrawer({
     }
   };
 
-  const handleContactSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleContactSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!contactName.trim() || !contactEmail.trim() || !contactMessage.trim()) {
       setContactStatus("error");
@@ -115,39 +132,66 @@ export function StoryInspectorDrawer({
       return;
     }
 
-    setContactStatus("sent");
-    setContactResponse(
-      JSON.stringify(
-        {
-          status: 200,
-          ok: true,
-          beacon: "SIGNAL_RECEIVED",
-          message: `Resonance acknowledged for ${contactName.trim()}.`,
-          note: "Demo endpoint — wire POST /api/contact to Resend or Formspree in production.",
-        },
-        null,
-        2
-      )
-    );
-    setContactName("");
-    setContactEmail("");
-    setContactMessage("");
+    setContactStatus("sending");
+    setContactResponse(null);
+
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: contactName.trim(),
+          email: contactEmail.trim(),
+          message: contactMessage.trim(),
+          website: contactWebsite,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setContactStatus("error");
+        setContactResponse(JSON.stringify(data, null, 2));
+        return;
+      }
+
+      setContactStatus("sent");
+      setContactResponse(JSON.stringify(data, null, 2));
+      setContactName("");
+      setContactEmail("");
+      setContactMessage("");
+      setContactWebsite("");
+    } catch {
+      setContactStatus("error");
+      setContactResponse(
+        JSON.stringify(
+          {
+            status: 0,
+            error: "NETWORK_ERROR",
+            message:
+              "Could not reach /api/contact. Please email directly instead.",
+          },
+          null,
+          2
+        )
+      );
+    }
   };
 
   const drawerShell = isLight
-    ? "border-[#161314]/16 bg-[#f7f2ea]/94 text-[#191516] shadow-[0_28px_90px_-18px_rgba(22,19,20,0.28)]"
-    : "border-[#f4ede2]/14 bg-[#140e11]/92 text-[#f4ede2] shadow-[0_28px_90px_-18px_rgba(0,0,0,0.92)]";
+    ? "border-[#161314]/16 bg-[#f7f2ea]/95 text-[#191516] shadow-[0_28px_90px_-18px_rgba(22,19,20,0.28)]"
+    : "border-[#f4ede2]/14 bg-[#140e11]/94 text-[#f4ede2] shadow-[0_28px_90px_-18px_rgba(0,0,0,0.92)]";
   const cardSurface = isLight
     ? "border-[#161314]/12 bg-[#efe8dc]/90"
     : "border-[#f4ede2]/10 bg-[#1b1317]/90";
   const insetSurface = isLight
-    ? "border-[#161314]/10 bg-[#e7dfd1]/85"
+    ? "border-[#161314]/12 bg-[#e7dfd1]/85"
     : "border-[#f4ede2]/10 bg-[#110c0f]";
-  const bodyText = isLight ? "text-[#3a332d]" : "text-[#d2c3b5]";
-  const mutedText = isLight ? "text-[#6b6057]" : "text-[#9c8c7f]";
+  const bodyText = isLight ? "text-[#322c27]" : "text-[#d6c8ba]";
+  const mutedText = isLight ? "text-[#5c5249]" : "text-[#b2a395]";
 
   return (
     <aside
+      role="dialog"
+      aria-modal="true"
       aria-label={landmark ? landmark.title : shard?.title ?? "Inspector"}
       className={`pointer-events-auto fixed bottom-3 right-3 top-16 z-40 flex w-[calc(100vw-1.5rem)] max-w-[510px] flex-col overflow-hidden rounded-3xl border backdrop-blur-2xl sm:bottom-4 sm:right-4 sm:top-20 ${drawerShell}`}
     >
@@ -200,13 +244,14 @@ export function StoryInspectorDrawer({
         </div>
 
         <button
+          ref={closeBtnRef}
           type="button"
           onClick={onClose}
           aria-label="Close inspector and return to free roam"
-          className={`rounded-full border px-3 py-1 font-mono text-xs transition-colors ${
+          className={`rounded-full border px-3 py-1 font-mono text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
             isLight
-              ? "border-[#161314]/15 hover:border-[#2048d5]"
-              : "border-[#f4ede2]/15 hover:border-[#e4b269]"
+              ? "border-[#161314]/15 hover:border-[#2048d5] focus-visible:outline-[#2048d5]"
+              : "border-[#f4ede2]/15 hover:border-[#e4b269] focus-visible:outline-[#e4b269]"
           }`}
         >
           ×
@@ -272,7 +317,9 @@ export function StoryInspectorDrawer({
               </div>
             )}
 
-            <div className={`rounded-2xl border p-4 font-mono text-[11px] ${cardSurface}`}>
+            <div
+              className={`rounded-2xl border p-4 font-mono text-[11px] ${cardSurface}`}
+            >
               <div style={{ color: pal.uiAccent }}>
                 LATENT ECHOES RECOVERED: {discoveredShards.length} /{" "}
                 {MEMORY_SHARDS.length}
@@ -420,7 +467,9 @@ export function StoryInspectorDrawer({
                       <div className="font-mono text-xs font-semibold">
                         {proj.name}
                       </div>
-                      <div className={`mt-0.5 truncate font-mono text-[10px] ${mutedText}`}>
+                      <div
+                        className={`mt-0.5 truncate font-mono text-[10px] ${mutedText}`}
+                      >
                         {proj.status}
                       </div>
                     </button>
@@ -454,7 +503,9 @@ export function StoryInspectorDrawer({
                 {activeProject.description}
               </p>
 
-              <div className={`mt-4 grid grid-cols-3 gap-2 rounded-xl border p-2.5 ${insetSurface}`}>
+              <div
+                className={`mt-4 grid grid-cols-3 gap-2 rounded-xl border p-2.5 ${insetSurface}`}
+              >
                 {activeProject.metrics.map((metric) => (
                   <div key={metric.label}>
                     <div className={`font-mono text-[9px] ${mutedText}`}>
@@ -480,7 +531,9 @@ export function StoryInspectorDrawer({
                 <div className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
                   {activeProject.architectureFlow.map((step, i) => (
                     <span key={step} className="inline-flex items-center gap-1.5">
-                      <span className={`rounded border px-2 py-0.5 ${cardSurface}`}>
+                      <span
+                        className={`rounded border px-2 py-0.5 ${cardSurface}`}
+                      >
                         {step}
                       </span>
                       {i < activeProject.architectureFlow.length - 1 && (
@@ -732,7 +785,9 @@ export function StoryInspectorDrawer({
               &ldquo;{landmark.loreQuote}&rdquo;
             </blockquote>
 
-            <div className={`rounded-xl border px-3.5 py-2 font-mono text-[11px] ${cardSurface}`}>
+            <div
+              className={`rounded-xl border px-3.5 py-2 font-mono text-[11px] ${cardSurface}`}
+            >
               Try direct commands:{" "}
               <span style={{ color: pal.uiAccent }}>warp forge</span>,{" "}
               <span style={{ color: pal.uiAccent }}>warp beacon</span>,{" "}
@@ -741,6 +796,7 @@ export function StoryInspectorDrawer({
             </div>
 
             <InteractiveTerminal
+              theme={isLight ? "light" : "dark"}
               onWarpLandmark={(dest) => onNavigateChapter(dest)}
               onOverview={onOverview}
               worldStats={{
@@ -808,9 +864,22 @@ export function StoryInspectorDrawer({
               <div className="flex items-center justify-between font-mono text-[11px]">
                 <span>
                   <span style={{ color: pal.uiAccent }}>POST</span>{" "}
-                  <span>/api/v1/signal</span>
+                  <span>/api/contact</span>
                 </span>
                 <span className={`text-[10px] ${mutedText}`}>TLS 1.3</span>
+              </div>
+
+              {/* Honeypot field for bot filtering */}
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor="world-contact-website">Website</label>
+                <input
+                  id="world-contact-website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={contactWebsite}
+                  onChange={(e) => setContactWebsite(e.target.value)}
+                />
               </div>
 
               <div>
@@ -823,8 +892,12 @@ export function StoryInspectorDrawer({
                 <input
                   id="world-contact-name"
                   type="text"
+                  required
                   value={contactName}
-                  onChange={(e) => setContactName(e.target.value)}
+                  onChange={(e) => {
+                    setContactName(e.target.value);
+                    if (contactStatus === "error") setContactResponse(null);
+                  }}
                   placeholder="Your name"
                   className={`mt-1 w-full rounded-xl border px-3 py-2 font-mono text-xs focus:outline-none ${insetSurface}`}
                 />
@@ -840,8 +913,12 @@ export function StoryInspectorDrawer({
                 <input
                   id="world-contact-email"
                   type="email"
+                  required
                   value={contactEmail}
-                  onChange={(e) => setContactEmail(e.target.value)}
+                  onChange={(e) => {
+                    setContactEmail(e.target.value);
+                    if (contactStatus === "error") setContactResponse(null);
+                  }}
                   placeholder="you@domain.com"
                   className={`mt-1 w-full rounded-xl border px-3 py-2 font-mono text-xs focus:outline-none ${insetSurface}`}
                 />
@@ -857,8 +934,12 @@ export function StoryInspectorDrawer({
                 <textarea
                   id="world-contact-msg"
                   rows={3}
+                  required
                   value={contactMessage}
-                  onChange={(e) => setContactMessage(e.target.value)}
+                  onChange={(e) => {
+                    setContactMessage(e.target.value);
+                    if (contactStatus === "error") setContactResponse(null);
+                  }}
                   placeholder="Tell me about the system, collaboration, or idea..."
                   className={`mt-1 w-full rounded-xl border px-3 py-2 font-mono text-xs focus:outline-none ${insetSurface}`}
                 />
@@ -866,10 +947,13 @@ export function StoryInspectorDrawer({
 
               <button
                 type="submit"
-                className="w-full rounded-full px-4 py-2.5 font-mono text-xs font-semibold text-white transition-opacity hover:opacity-90"
+                disabled={contactStatus === "sending"}
+                className={`w-full rounded-full px-4 py-2.5 font-mono text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 ${accentBtnText}`}
                 style={{ backgroundColor: pal.uiAccent }}
               >
-                transmit_signal --send
+                {contactStatus === "sending"
+                  ? "transmitting..."
+                  : "transmit_signal --send"}
               </button>
 
               {contactResponse && (
@@ -923,7 +1007,7 @@ export function StoryInspectorDrawer({
             <button
               type="button"
               onClick={() => onNavigateChapter(nextChapter)}
-              className="rounded-full px-3.5 py-1 font-semibold text-white transition-opacity hover:opacity-90"
+              className={`rounded-full px-3.5 py-1 font-semibold transition-opacity hover:opacity-90 ${accentBtnText}`}
               style={{ backgroundColor: pal.uiAccent }}
             >
               Next Sanctuary →
@@ -932,7 +1016,7 @@ export function StoryInspectorDrawer({
             <button
               type="button"
               onClick={onOverview}
-              className="rounded-full px-3.5 py-1 font-semibold text-white transition-opacity hover:opacity-90"
+              className={`rounded-full px-3.5 py-1 font-semibold transition-opacity hover:opacity-90 ${accentBtnText}`}
               style={{ backgroundColor: pal.uiAccent }}
             >
               Panoramic View ✦

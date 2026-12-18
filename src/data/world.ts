@@ -330,7 +330,7 @@ export const MEMORY_SHARDS: MemoryShard[] = [
     color: "#f27d63",
     accentHex: 0xf27d63,
     hint: "You turned away from every light and flew straight into the dark behind arrival.",
-    body: "Almost everyone flies straight toward the brightest monument. You chose curiosity over direction and drifted deep into the quiet void behind spawn. Secret atmosphere unlocked: shift freely into Chalk & Klein gallery daylight or Nocturne indigo from the top bar.",
+    body: "Almost everyone flies straight toward the brightest monument. You chose curiosity over direction and drifted deep into the quiet void behind spawn. Atmospheric resonance attuned — shift freely between volcanic Cinnabar, Chalk & Klein gallery daylight, and Nocturne indigo below or from the top bar.",
     unlocksPalette: "alabaster",
   },
   {

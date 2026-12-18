@@ -9,7 +9,10 @@ export function ContactSection() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
-  const [status, setStatus] = useState<"idle" | "sent" | "error">("idle");
+  const [website, setWebsite] = useState("");
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
+    "idle"
+  );
   const [responsePayload, setResponsePayload] = useState<string | null>(null);
 
   const handleCopyEmail = async () => {
@@ -22,7 +25,7 @@ export function ContactSection() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !message.trim()) {
       setStatus("error");
@@ -31,7 +34,7 @@ export function ContactSection() {
           {
             status: 400,
             error: "VALIDATION_FAILED",
-            message: "Fields name, email, and message are required.",
+            message: "Fields sender_name, reply_to, and payload are required.",
           },
           null,
           2
@@ -40,68 +43,91 @@ export function ContactSection() {
       return;
     }
 
-    // Wire this handler to a Next.js Route Handler (e.g. /api/contact with Resend)
-    // when you're ready to receive real messages in production.
-    setStatus("sent");
-    setResponsePayload(
-      JSON.stringify(
-        {
-          status: 200,
-          ok: true,
-          message: `Handshake acknowledged for ${name.trim()}.`,
-          note: "Demo response — wire POST /api/contact to Resend or Formspree for live delivery.",
-        },
-        null,
-        2
-      )
-    );
-    setName("");
-    setEmail("");
-    setMessage("");
+    setStatus("sending");
+    setResponsePayload(null);
+
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          message: message.trim(),
+          website,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatus("error");
+        setResponsePayload(JSON.stringify(data, null, 2));
+        return;
+      }
+
+      setStatus("sent");
+      setResponsePayload(JSON.stringify(data, null, 2));
+      setName("");
+      setEmail("");
+      setMessage("");
+      setWebsite("");
+    } catch {
+      setStatus("error");
+      setResponsePayload(
+        JSON.stringify(
+          {
+            status: 0,
+            error: "NETWORK_ERROR",
+            message:
+              "Could not reach /api/contact. Please email directly instead.",
+          },
+          null,
+          2
+        )
+      );
+    }
   };
 
   return (
     <section id="contact" className="scroll-mt-16 py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div>
-          <span className="font-mono text-xs tracking-wider text-emerald-400">
+          <span className="font-mono text-xs tracking-wider text-[#e85a3c]">
             05 // CONNECT &amp; HANDSHAKE
           </span>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+          <h2 className="font-editorial mt-2 text-3xl font-normal tracking-tight text-[#f7f0e6] sm:text-4xl">
             Let&apos;s build something resilient together.
           </h2>
-          <p className="mt-2 max-w-2xl text-sm text-slate-400">
-            Interested in backend architecture, AI/LLM systems, or full-stack engineering
-            roles? Open a connection below or ping me directly.
+          <p className="mt-2 max-w-2xl text-sm text-[#b2a395]">
+            Interested in backend architecture, AI/LLM systems, or full-stack
+            engineering roles? Open a connection below or ping me directly.
           </p>
         </div>
 
         <div className="mt-10 grid gap-8 lg:grid-cols-12">
-          {/* Left: Direct endpoints */}
           <div className="space-y-4 lg:col-span-5">
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-              <div className="font-mono text-[11px] text-slate-500">
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+              <div className="font-mono text-[11px] text-[#9a8b7e]">
                 $ echo $CONTACT_EMAIL
               </div>
-              <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-[#080c12] px-3.5 py-2.5">
+              <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#f4ede2]/12 bg-[#120d10] px-3.5 py-2.5">
                 <a
                   href={`mailto:${identity.email}`}
-                  className="truncate font-mono text-sm text-emerald-300 hover:underline"
+                  className="truncate font-mono text-sm text-[#e85a3c] hover:underline"
                 >
                   {identity.email}
                 </a>
                 <button
                   type="button"
                   onClick={handleCopyEmail}
-                  className="shrink-0 rounded border border-slate-700 px-2.5 py-1 font-mono text-[11px] text-slate-300 transition-colors hover:border-emerald-500/50 hover:text-emerald-300"
+                  className="shrink-0 rounded-full border border-[#f4ede2]/16 px-2.5 py-1 font-mono text-[11px] text-[#d5c6b8] transition-colors hover:border-[#e4b269]/55 hover:text-[#f6c98e]"
                 >
                   {copied ? "copied ✓" : "copy"}
                 </button>
               </div>
             </div>
 
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-              <div className="font-mono text-[11px] text-slate-500">
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+              <div className="font-mono text-[11px] text-[#9a8b7e]">
                 $ cat endpoints.json
               </div>
               <ul className="mt-4 space-y-3">
@@ -111,17 +137,17 @@ export function ContactSection() {
                       href={social.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="group flex items-center justify-between rounded-lg border border-slate-800/80 bg-[#080c12] px-4 py-3 transition-colors hover:border-emerald-500/40"
+                      className="group flex items-center justify-between rounded-xl border border-[#f4ede2]/10 bg-[#120d10] px-4 py-3 transition-colors hover:border-[#e4b269]/45"
                     >
                       <div>
-                        <div className="font-mono text-xs text-white group-hover:text-emerald-300 transition-colors">
+                        <div className="font-mono text-xs text-[#f4ede2] transition-colors group-hover:text-[#f6c98e]">
                           {social.label}
                         </div>
-                        <div className="font-mono text-[11px] text-slate-500">
+                        <div className="font-mono text-[11px] text-[#9a8b7e]">
                           {social.handle}
                         </div>
                       </div>
-                      <span className="font-mono text-xs text-slate-500 group-hover:text-emerald-400">
+                      <span className="font-mono text-xs text-[#9a8b7e] group-hover:text-[#e85a3c]">
                         ↗
                       </span>
                     </a>
@@ -131,51 +157,71 @@ export function ContactSection() {
             </div>
           </div>
 
-          {/* Right: Terminal-style POST /api/contact form */}
           <div className="lg:col-span-7">
-            <div className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[#0a0e14] px-5 py-3 font-mono text-xs">
+            <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[#130e11] px-5 py-3 font-mono text-xs">
                 <div>
-                  <span className="text-emerald-400">POST</span>{" "}
-                  <span className="text-slate-300">/api/v1/contact</span>
+                  <span className="text-[#e85a3c]">POST</span>{" "}
+                  <span className="text-[#d5c6b8]">/api/contact</span>
                 </div>
-                <span className="text-[11px] text-slate-500">
+                <span className="text-[11px] text-[#9a8b7e]">
                   content-type: application/json
                 </span>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4 p-6">
+                {/* Honeypot */}
+                <div className="hidden" aria-hidden="true">
+                  <label htmlFor="contact-website">Website</label>
+                  <input
+                    id="contact-website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                  />
+                </div>
+
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label
                       htmlFor="contact-name"
-                      className="block font-mono text-[11px] text-slate-400"
+                      className="block font-mono text-[11px] text-[#b2a395]"
                     >
                       &quot;sender_name&quot;:
                     </label>
                     <input
                       id="contact-name"
                       type="text"
+                      required
                       value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      onChange={(e) => {
+                        setName(e.target.value);
+                        if (status === "error") setResponsePayload(null);
+                      }}
                       placeholder="Jane Doe"
-                      className="mt-1.5 w-full rounded-lg border border-slate-800 bg-[#080c12] px-3.5 py-2.5 font-mono text-xs text-slate-100 placeholder:text-slate-600 focus:border-emerald-500/60 focus:outline-none"
+                      className="mt-1.5 w-full rounded-xl border border-[#f4ede2]/12 bg-[#120d10] px-3.5 py-2.5 font-mono text-xs text-[#f4ede2] placeholder:text-[#7d6e63] focus:border-[#e4b269]/60 focus:outline-none"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="contact-email"
-                      className="block font-mono text-[11px] text-slate-400"
+                      className="block font-mono text-[11px] text-[#b2a395]"
                     >
                       &quot;reply_to&quot;:
                     </label>
                     <input
                       id="contact-email"
                       type="email"
+                      required
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (status === "error") setResponsePayload(null);
+                      }}
                       placeholder="jane@company.com"
-                      className="mt-1.5 w-full rounded-lg border border-slate-800 bg-[#080c12] px-3.5 py-2.5 font-mono text-xs text-slate-100 placeholder:text-slate-600 focus:border-emerald-500/60 focus:outline-none"
+                      className="mt-1.5 w-full rounded-xl border border-[#f4ede2]/12 bg-[#120d10] px-3.5 py-2.5 font-mono text-xs text-[#f4ede2] placeholder:text-[#7d6e63] focus:border-[#e4b269]/60 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -183,38 +229,47 @@ export function ContactSection() {
                 <div>
                   <label
                     htmlFor="contact-message"
-                    className="block font-mono text-[11px] text-slate-400"
+                    className="block font-mono text-[11px] text-[#b2a395]"
                   >
                     &quot;payload&quot;:
                   </label>
                   <textarea
                     id="contact-message"
                     rows={4}
+                    required
                     value={message}
-                    onChange={(e) => setMessage(e.target.value)}
+                    onChange={(e) => {
+                      setMessage(e.target.value);
+                      if (status === "error") setResponsePayload(null);
+                    }}
                     placeholder="Tell me about the system, role, or AI project you're building..."
-                    className="mt-1.5 w-full rounded-lg border border-slate-800 bg-[#080c12] px-3.5 py-2.5 font-mono text-xs text-slate-100 placeholder:text-slate-600 focus:border-emerald-500/60 focus:outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-[#f4ede2]/12 bg-[#120d10] px-3.5 py-2.5 font-mono text-xs text-[#f4ede2] placeholder:text-[#7d6e63] focus:border-[#e4b269]/60 focus:outline-none"
                   />
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <span className="font-mono text-[11px] text-slate-500">
+                  <span className="font-mono text-[11px] text-[#9a8b7e]">
                     TLS 1.3 · avg response &lt; 24h
                   </span>
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-5 py-2.5 font-mono text-xs font-semibold text-slate-950 transition-colors hover:bg-emerald-400"
+                    disabled={status === "sending"}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#e85a3c] px-5 py-2.5 font-mono text-xs font-semibold text-[#130d10] transition-colors hover:bg-[#f06e52] disabled:opacity-60"
                   >
-                    <span>curl -X POST --send</span>
+                    <span>
+                      {status === "sending"
+                        ? "transmitting..."
+                        : "curl -X POST --send"}
+                    </span>
                   </button>
                 </div>
 
                 {responsePayload && (
                   <div
-                    className={`mt-4 rounded-lg border p-3.5 font-mono text-xs ${
+                    className={`mt-4 rounded-xl border p-3.5 font-mono text-xs ${
                       status === "sent"
-                        ? "border-emerald-500/30 bg-emerald-500/[0.06] text-emerald-300"
-                        : "border-rose-500/30 bg-rose-500/[0.06] text-rose-300"
+                        ? "border-[#67b7a4]/35 bg-[#67b7a4]/10 text-[#7bd1bd]"
+                        : "border-[#e85a3c]/35 bg-[#e85a3c]/10 text-[#f0876e]"
                     }`}
                   >
                     <pre className="whitespace-pre-wrap break-words">

@@ -11,61 +11,63 @@ const navItems = [
   { id: "contact", index: "05", label: "contact" },
 ];
 
-export function Navbar() {
+interface NavbarProps {
+  onReturnToWorld?: () => void;
+}
+
+export function Navbar({ onReturnToWorld }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { handle, hostname, availability } = portfolioData.identity;
+  const { name, handle } = portfolioData.identity;
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[var(--border-subtle)] bg-[#070a0f]/85 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-[var(--border-subtle)] bg-[#110d0f]/90 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Session prompt brand */}
+        {/* Editorial Atelier Brand */}
         <a
           href="#top"
-          className="group flex items-center gap-2 font-mono text-sm tracking-tight"
+          className="group flex items-center gap-2.5 font-mono text-sm tracking-tight"
         >
-          <span className="inline-block h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-          <span className="text-emerald-400">{handle}</span>
-          <span className="text-slate-600">@</span>
-          <span className="text-slate-300 group-hover:text-white transition-colors">
-            {hostname}
+          <span className="inline-block h-2 w-2 rounded-full bg-[#e85a3c] shadow-[0_0_8px_rgba(232,90,60,0.8)]" />
+          <span className="font-editorial text-lg tracking-wide text-[#f4ede2]">
+            {name}
           </span>
-          <span className="hidden text-slate-600 sm:inline">:~</span>
-          <span className="inline-block h-4 w-2 bg-emerald-400/80 animate-cursor" />
+          <span className="hidden rounded border border-[#f4ede2]/14 bg-[#1b1418] px-2 py-0.5 text-[10px] text-[#b2a395] sm:inline">
+            {handle} · READER
+          </span>
         </a>
 
-        {/* Desktop nav */}
+        {/* Desktop section nav */}
         <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
           {navItems.map((item) => (
             <a
               key={item.id}
               href={`#${item.id}`}
-              className="rounded-md px-3 py-1.5 font-mono text-xs text-slate-400 transition-colors hover:bg-slate-800/60 hover:text-emerald-300"
+              className="rounded-md px-3 py-1.5 font-mono text-xs text-[#b2a395] transition-colors hover:bg-[#22191d] hover:text-[#f6c98e]"
             >
-              <span className="text-emerald-500/70">{item.index}:</span>
+              <span className="text-[#e85a3c]/80">{item.index}:</span>
               {item.label}
             </a>
           ))}
         </nav>
 
-        {/* Status badge + mobile button */}
-        <div className="flex items-center gap-3">
-          <a
-            href="#contact"
-            className="hidden items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 font-mono text-[11px] text-emerald-300 transition-colors hover:border-emerald-400/50 hover:bg-emerald-500/15 sm:inline-flex"
-          >
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-            </span>
-            {availability}
-          </a>
+        {/* Return to 3D World + mobile menu */}
+        <div className="flex items-center gap-2.5">
+          {onReturnToWorld && (
+            <button
+              type="button"
+              onClick={onReturnToWorld}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#e4b269]/45 bg-[#e85a3c]/15 px-3.5 py-1.5 font-mono text-xs text-[#f6c98e] transition-colors hover:bg-[#e85a3c]/25"
+            >
+              <span>✦ Latent Drift</span>
+            </button>
+          )}
 
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label="Toggle navigation menu"
             aria-expanded={mobileOpen}
-            className="inline-flex items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-mono text-xs text-slate-300 hover:border-emerald-500/40 hover:text-emerald-300 md:hidden"
+            className="inline-flex items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-mono text-xs text-[#d5c6b8] hover:border-[#e4b269]/50 hover:text-[#f4ede2] md:hidden"
           >
             {mobileOpen ? "[x]" : "[=]"}
           </button>
@@ -81,10 +83,10 @@ export function Navbar() {
                 key={item.id}
                 href={`#${item.id}`}
                 onClick={() => setMobileOpen(false)}
-                className="rounded-md px-3 py-2 font-mono text-xs text-slate-300 hover:bg-slate-800/70 hover:text-emerald-300"
+                className="rounded-md px-3 py-2 font-mono text-xs text-[#d5c6b8] hover:bg-[#22191d] hover:text-[#f6c98e]"
               >
-                <span className="text-emerald-500/80">$ cd /{item.label}</span>
-                <span className="ml-2 text-slate-600">#{item.index}</span>
+                <span className="text-[#e85a3c]">$ cd /{item.label}</span>
+                <span className="ml-2 text-[#9a8b7e]">#{item.index}</span>
               </a>
             ))}
           </nav>

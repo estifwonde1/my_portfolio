@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Estifanos — Latent Atelier & Systems Portfolio
+
+Interactive 3D portfolio built with **Next.js (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS v4**, and **Three.js** with custom GLSL shaders, paired with a full **Reader Mode** (`?mode=reader`) and a live Web Audio ambient soundscape.
+
+## Features
+
+- **3D Latent Drift World**: Six architectural sanctuaries (Origin, Attention Cathedral, Embedding Archipelago, Latent Strata, Prompt Aperture, Eclipse Gate), 32 procedural wilderness ruins, 14 autonomous ribbon spirits, and 8 hidden memory echoes.
+- **Custom GLSL Shaders**: Painterly atmospheric sky dome, diffusion-denoising topographic terrain with resonance sonar waves, curl-noise morphing sculptures, GPU-animated dust spores & denoising swarm, and volumetric aurora curtains.
+- **Reader Mode (`?mode=reader`)**: Accessible, theme-unified editorial portfolio view with interactive terminal, filterable architecture case studies, experience git log, and direct contact form — also acts as an automatic WebGL fallback.
+- **Contact API (`/api/contact`)**: Validated POST handler with rate limiting, honeypot spam protection, and optional Resend email delivery.
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) (or [http://localhost:3000/?mode=reader](http://localhost:3000/?mode=reader) for Reader Mode).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Customization
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Edit [`src/data/portfolio.ts`](src/data/portfolio.ts) to update your identity, projects, tech stack, experience, and social links. The 3D world layout, palettes, and hidden memory echoes live in [`src/data/world.ts`](src/data/world.ts).
 
-## Learn More
+### Environment Variables (Optional)
 
-To learn more about Next.js, take a look at the following resources:
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | Canonical site URL used for Open Graph, `robots.txt`, and `sitemap.xml` |
+| `RESEND_API_KEY` | Resend API key for live email delivery via `POST /api/contact` |
+| `CONTACT_TO_EMAIL` | Destination inbox for contact form messages |
+| `CONTACT_FROM_EMAIL` | Verified sender address for Resend (defaults to `Portfolio <onboarding@resend.dev>`) |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Scripts
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `npm run dev` — Start development server
+- `npm run build` — Production build
+- `npm run start` — Start production server
+- `npm run lint` — Run ESLint
+- `npx tsc --noEmit` — TypeScript type check

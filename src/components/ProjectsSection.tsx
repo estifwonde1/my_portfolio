@@ -15,9 +15,9 @@ const FILTER_TABS: { id: ProjectCategory; label: string }[] = [
 ];
 
 const statusBadgeStyles: Record<ProjectItem["status"], string> = {
-  PRODUCTION: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
-  OPEN_SOURCE: "border-sky-500/30 bg-sky-500/10 text-sky-300",
-  ACTIVE_DEV: "border-amber-500/30 bg-amber-500/10 text-amber-300",
+  PRODUCTION: "border-[#67b7a4]/35 bg-[#67b7a4]/12 text-[#7bd1bd]",
+  OPEN_SOURCE: "border-[#4b7cf5]/35 bg-[#4b7cf5]/12 text-[#85a8ff]",
+  ACTIVE_DEV: "border-[#e4b269]/35 bg-[#e4b269]/12 text-[#f0c784]",
 };
 
 export function ProjectsSection() {
@@ -39,25 +39,25 @@ export function ProjectsSection() {
       className="scroll-mt-16 border-b border-[var(--border-subtle)] py-20 sm:py-24"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        {/* Header + Filter Controls */}
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div>
-            <span className="font-mono text-xs tracking-wider text-emerald-400">
+            <span className="font-mono text-xs tracking-wider text-[#e85a3c]">
               02 // FEATURED SYSTEMS
             </span>
-            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+            <h2 className="font-editorial mt-2 text-3xl font-normal tracking-tight text-[#f7f0e6] sm:text-4xl">
               Production backends, AI engines &amp; developer tooling.
             </h2>
-            <p className="mt-2 max-w-2xl text-sm text-slate-400">
-              Placeholder case studies tailored for backend &amp; AI engineering — inspect each
-              system&apos;s architecture flow and key engineering tradeoffs.
+            <p className="mt-2 max-w-2xl text-sm text-[#b2a395]">
+              Selected architecture case studies across distributed backend
+              systems and applied AI — expand any system to inspect its data
+              flow and tradeoffs.
             </p>
           </div>
 
           <div
             role="tablist"
             aria-label="Filter projects by category"
-            className="flex flex-wrap gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1"
+            className="flex flex-wrap gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1"
           >
             {FILTER_TABS.map((tab) => {
               const active = activeFilter === tab.id;
@@ -68,10 +68,10 @@ export function ProjectsSection() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveFilter(tab.id)}
-                  className={`rounded-md px-3 py-1.5 font-mono text-[11px] transition-colors ${
+                  className={`rounded-full px-3 py-1.5 font-mono text-[11px] transition-colors ${
                     active
-                      ? "bg-emerald-500/20 text-emerald-300"
-                      : "text-slate-400 hover:text-slate-200"
+                      ? "bg-[#e85a3c]/20 text-[#f6c98e]"
+                      : "text-[#b2a395] hover:text-[#f4ede2]"
                   }`}
                 >
                   {tab.label}
@@ -81,7 +81,6 @@ export function ProjectsSection() {
           </div>
         </div>
 
-        {/* Project cards */}
         <div className="mt-10 grid gap-6 lg:grid-cols-2">
           {filteredProjects.map((project) => {
             const isExpanded = expandedId === project.id;
@@ -89,12 +88,11 @@ export function ProjectsSection() {
             return (
               <article
                 key={project.id}
-                className="flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-colors hover:border-emerald-500/35"
+                className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-colors hover:border-[#e4b269]/40"
               >
                 <div className="p-6">
-                  {/* Top metadata bar */}
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-xs text-slate-500">
+                    <span className="font-mono text-xs text-[#9a8b7e]">
                       ~/systems/{project.slug}
                     </span>
                     <span
@@ -104,72 +102,69 @@ export function ProjectsSection() {
                     </span>
                   </div>
 
-                  {/* Title & description */}
-                  <h3 className="mt-3 text-xl font-semibold text-white">
+                  <h3 className="font-editorial mt-3 text-2xl font-medium text-[#f7f0e6]">
                     {project.name}
                   </h3>
-                  <p className="mt-1 font-mono text-xs text-sky-400">
+                  <p className="mt-1 font-mono text-xs text-[#e4b269]">
                     {project.tagline}
                   </p>
-                  <p className="mt-3 text-sm leading-relaxed text-slate-400">
+                  <p className="mt-3 text-sm leading-relaxed text-[#cbbcae]">
                     {project.description}
                   </p>
 
-                  {/* Metrics row */}
-                  <div className="mt-5 grid grid-cols-3 gap-2 rounded-lg border border-slate-800/80 bg-[#080c12] p-3">
+                  <div className="mt-5 grid grid-cols-3 gap-2 rounded-xl border border-[#f4ede2]/10 bg-[#120d10] p-3">
                     {project.metrics.map((metric) => (
                       <div key={metric.label}>
-                        <div className="font-mono text-[10px] text-slate-500">
+                        <div className="font-mono text-[10px] text-[#9a8b7e]">
                           {metric.label}
                         </div>
-                        <div className="mt-0.5 font-mono text-xs font-semibold text-emerald-300">
+                        <div className="mt-0.5 font-mono text-xs font-semibold text-[#e85a3c]">
                           {metric.value}
                         </div>
                       </div>
                     ))}
                   </div>
 
-                  {/* Tech stack tags */}
                   <div className="mt-5 flex flex-wrap gap-1.5">
                     {project.stack.map((tech) => (
                       <span
                         key={tech}
-                        className="rounded border border-slate-800 bg-slate-900/70 px-2 py-0.5 font-mono text-[11px] text-slate-300"
+                        className="rounded-full border border-[#f4ede2]/12 bg-[#120d10] px-2.5 py-0.5 font-mono text-[11px] text-[#d5c6b8]"
                       >
                         {tech}
                       </span>
                     ))}
                   </div>
 
-                  {/* Expandable architecture drawer */}
                   {isExpanded && (
-                    <div className="mt-5 rounded-lg border border-emerald-500/20 bg-[#080c12] p-4">
-                      <div className="font-mono text-[11px] text-emerald-400">
+                    <div className="mt-5 rounded-xl border border-[#e85a3c]/25 bg-[#120d10] p-4">
+                      <div className="font-mono text-[11px] text-[#e85a3c]">
                         $ cat {project.slug}/architecture.md
                       </div>
 
-                      {/* Data flow pipeline */}
                       <div className="mt-3 flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
                         {project.architectureFlow.map((node, index) => (
-                          <span key={node} className="inline-flex items-center gap-1.5">
-                            <span className="rounded border border-slate-700/80 bg-slate-900 px-2 py-0.5 text-slate-200">
+                          <span
+                            key={node}
+                            className="inline-flex items-center gap-1.5"
+                          >
+                            <span className="rounded border border-[#f4ede2]/14 bg-[#1c1519] px-2 py-0.5 text-[#f4ede2]">
                               {node}
                             </span>
                             {index < project.architectureFlow.length - 1 && (
-                              <span className="text-emerald-500/70">→</span>
+                              <span className="text-[#e85a3c]">→</span>
                             )}
                           </span>
                         ))}
                       </div>
 
-                      {/* Highlights */}
-                      <ul className="mt-4 space-y-2 border-t border-slate-800/80 pt-3">
+                      <ul className="mt-4 space-y-2 border-t border-[#f4ede2]/10 pt-3">
                         {project.highlights.map((highlight) => (
                           <li
                             key={highlight}
-                            className="flex gap-2 text-xs leading-relaxed text-slate-300"
+                            className="flex gap-2 text-xs leading-relaxed text-[#d5c6b8]"
                           >
-                            <span className="font-mono text-emerald-400">▸</span>
+                            <span className="font-mono text-[#e85a3c]">▸</span>
                             <span>{highlight}</span>
                           </li>
                         ))}
@@ -178,14 +173,13 @@ export function ProjectsSection() {
                   )}
                 </div>
 
-                {/* Card footer actions */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[#0a0e14]/70 px-6 py-3.5 font-mono text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[#130e11] px-6 py-3.5 font-mono text-xs">
                   <button
                     type="button"
                     onClick={() =>
                       setExpandedId(isExpanded ? null : project.id)
                     }
-                    className="text-emerald-400 transition-colors hover:text-emerald-300"
+                    className="text-[#e4b269] transition-colors hover:text-[#f6c98e]"
                   >
                     {isExpanded
                       ? "[-] hide architecture"
@@ -197,7 +191,7 @@ export function ProjectsSection() {
                       href={project.repoUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-slate-400 transition-colors hover:text-white"
+                      className="text-[#b2a395] transition-colors hover:text-[#f4ede2]"
                     >
                       source ↗
                     </a>
@@ -206,7 +200,7 @@ export function ProjectsSection() {
                         href={project.demoUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-sky-400 transition-colors hover:text-sky-300"
+                        className="text-[#e85a3c] transition-colors hover:text-[#f0876e]"
                       >
                         live_demo ↗
                       </a>

@@ -6,6 +6,8 @@ class AmbientAudioEngine {
   private droneFilter: BiquadFilterNode | null = null;
   private droneNodes: OscillatorNode[] = [];
   private lfo: OscillatorNode | null = null;
+  private pendingTimeouts = new Set<number>();
+  private suspendTimeout: number | null = null;
   private isEnabled = false;
 
   private ensureContext(): AudioContext | null {
@@ -16,10 +18,16 @@ class AmbientAudioEngine {
         (window as unknown as { webkitAudioContext?: typeof AudioContext })
           .webkitAudioContext;
       if (!AudioCtx) return null;
-      this.ctx = new AudioCtx();
-      this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = 0;
-      this.masterGain.connect(this.ctx.destination);
+      try {
+        this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0;
+        this.masterGain.connect(this.ctx.destination);
+      } catch {
+        this.ctx = null;
+        this.masterGain = null;
+        return null;
+      }
     }
     if (this.ctx.state === "suspended") {
       void this.ctx.resume();
@@ -27,22 +35,48 @@ class AmbientAudioEngine {
     return this.ctx;
   }
 
-  public setEnabled(enabled: boolean): boolean {
-    this.isEnabled = enabled;
-    const ctx = this.ensureContext();
-    if (!ctx || !this.masterGain) return false;
+  private clearScheduledChimes() {
+    this.pendingTimeouts.forEach((id) => window.clearTimeout(id));
+    this.pendingTimeouts.clear();
+  }
 
-    const now = ctx.currentTime;
-    if (enabled) {
-      this.startDrone(ctx);
-      this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(0.15, now, 0.55);
-      this.playChime(392.0, 0.8);
-    } else {
-      this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(0.0001, now, 0.28);
+  public setEnabled(enabled: boolean): boolean {
+    if (this.suspendTimeout !== null) {
+      window.clearTimeout(this.suspendTimeout);
+      this.suspendTimeout = null;
     }
-    return this.isEnabled;
+
+    if (!enabled) {
+      this.isEnabled = false;
+      this.clearScheduledChimes();
+      if (this.ctx && this.masterGain) {
+        const now = this.ctx.currentTime;
+        this.masterGain.gain.cancelScheduledValues(now);
+        this.masterGain.gain.setTargetAtTime(0.0001, now, 0.16);
+        const ctxRef = this.ctx;
+        this.suspendTimeout = window.setTimeout(() => {
+          this.suspendTimeout = null;
+          if (!this.isEnabled && ctxRef.state === "running") {
+            void ctxRef.suspend();
+          }
+        }, 650);
+      }
+      return false;
+    }
+
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) {
+      this.isEnabled = false;
+      return false;
+    }
+
+    this.isEnabled = true;
+    const now = ctx.currentTime;
+    this.startDrone(ctx);
+    this.masterGain.gain.cancelScheduledValues(now);
+    this.masterGain.gain.setTargetAtTime(0.15, now, 0.55);
+    this.playChime(392.0, 0.8);
+    return true;
   }
 
   private startDrone(ctx: AudioContext) {
@@ -85,7 +119,8 @@ class AmbientAudioEngine {
 
   public modulateMotion(speedRatio: number, isUncharted: boolean) {
     if (!this.isEnabled || !this.ctx || !this.droneFilter) return;
-    const targetFreq = 210 + Math.min(speedRatio, 1.5) * 190 + (isUncharted ? -55 : 0);
+    const targetFreq =
+      210 + Math.min(speedRatio, 1.5) * 190 + (isUncharted ? -55 : 0);
     this.droneFilter.frequency.setTargetAtTime(
       Math.max(120, targetFreq),
       this.ctx.currentTime,
@@ -125,12 +160,15 @@ class AmbientAudioEngine {
 
   public playDiscoveryChime(isShard = false) {
     if (!this.isEnabled) return;
-    // Lydian warm arpeggio (D major 9 / #11 shimmer)
     const notes = isShard
       ? [440.0, 554.37, 659.25, 830.61]
       : [293.66, 369.99, 440.0, 554.37];
     notes.forEach((freq, idx) => {
-      window.setTimeout(() => this.playChime(freq, 1.25), idx * 105);
+      const id = window.setTimeout(() => {
+        this.pendingTimeouts.delete(id);
+        this.playChime(freq, 1.25);
+      }, idx * 105);
+      this.pendingTimeouts.add(id);
     });
   }
 
@@ -172,6 +210,11 @@ class AmbientAudioEngine {
   }
 
   public dispose() {
+    this.clearScheduledChimes();
+    if (this.suspendTimeout !== null) {
+      window.clearTimeout(this.suspendTimeout);
+      this.suspendTimeout = null;
+    }
     this.droneNodes.forEach((osc) => {
       try {
         osc.stop();
