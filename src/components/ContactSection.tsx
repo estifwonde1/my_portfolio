@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { portfolioData } from "@/data/portfolio";
 
 export function ContactSection() {
   const { identity } = portfolioData;
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
@@ -15,11 +16,25 @@ export function ContactSection() {
   );
   const [responsePayload, setResponsePayload] = useState<string | null>(null);
 
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleCopyEmail = async () => {
     try {
       await navigator.clipboard.writeText(identity.email);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopied(false);
+      }, 2000);
     } catch {
       setCopied(false);
     }
@@ -57,7 +72,14 @@ export function ContactSection() {
           website,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({
+        status: res.status,
+        ok: res.ok,
+        error: res.ok ? undefined : "UNEXPECTED_RESPONSE",
+        message: res.ok
+          ? "Signal received."
+          : `Server returned HTTP ${res.status}. Please email directly instead.`,
+      }));
       if (!res.ok) {
         setStatus("error");
         setResponsePayload(JSON.stringify(data, null, 2));
@@ -195,6 +217,7 @@ export function ContactSection() {
                       id="contact-name"
                       type="text"
                       required
+                      maxLength={120}
                       value={name}
                       onChange={(e) => {
                         setName(e.target.value);
@@ -215,6 +238,7 @@ export function ContactSection() {
                       id="contact-email"
                       type="email"
                       required
+                      maxLength={200}
                       value={email}
                       onChange={(e) => {
                         setEmail(e.target.value);
@@ -237,6 +261,7 @@ export function ContactSection() {
                     id="contact-message"
                     rows={4}
                     required
+                    maxLength={4000}
                     value={message}
                     onChange={(e) => {
                       setMessage(e.target.value);

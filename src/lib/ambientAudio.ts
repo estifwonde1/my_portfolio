@@ -152,6 +152,12 @@ class AmbientAudioEngine {
     harmonic.connect(gain);
     gain.connect(this.masterGain);
 
+    osc.onended = () => {
+      osc.disconnect();
+      harmonic.disconnect();
+      gain.disconnect();
+    };
+
     osc.start(now);
     harmonic.start(now);
     osc.stop(now + duration + 0.05);
@@ -197,6 +203,12 @@ class AmbientAudioEngine {
     osc.connect(gain);
     sub.connect(gain);
     gain.connect(this.masterGain);
+
+    osc.onended = () => {
+      osc.disconnect();
+      sub.disconnect();
+      gain.disconnect();
+    };
 
     osc.start(now);
     sub.start(now);

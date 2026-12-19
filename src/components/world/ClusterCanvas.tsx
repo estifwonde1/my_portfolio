@@ -1000,7 +1000,15 @@ export function ClusterCanvas({
           "shift",
         ].includes(key)
       ) {
-        if (key === " ") e.preventDefault();
+        if (
+          key === " " ||
+          key === "arrowup" ||
+          key === "arrowdown" ||
+          key === "arrowleft" ||
+          key === "arrowright"
+        ) {
+          e.preventDefault();
+        }
         navRef.current.keys.add(key);
         if (key !== "shift") {
           navRef.current.glideTarget = null;
@@ -1058,6 +1066,7 @@ export function ClusterCanvas({
     let isDisposed = false;
     let elapsed = 0;
     let telemetryTimer = 0;
+    let lastTelemetrySig = "";
 
     const projVec = new THREE.Vector3();
     const tmpVecA = new THREE.Vector3();
@@ -1208,6 +1217,8 @@ export function ClusterCanvas({
           Math.cos(introAngle) * 52
         );
         camera.lookAt(0, 4.2, -16);
+        nav.camPos.copy(camera.position);
+        nav.lookTarget.set(0, 4.2, -16);
       } else {
         const keys = nav.keys;
         const forwardInput =
@@ -1361,6 +1372,7 @@ export function ClusterCanvas({
             closestLm &&
             !stateRef.current.discoveredLandmarks.has(closestLm)
           ) {
+            stateRef.current.discoveredLandmarks.add(closestLm);
             callbacksRef.current.onDiscoverLandmark(closestLm);
           }
         }
@@ -1380,6 +1392,7 @@ export function ClusterCanvas({
               nearestUndiscoveredShard = d;
             }
             if (d < 9.5) {
+              stateRef.current.discoveredShards.add(shard.id);
               callbacksRef.current.onDiscoverShard(shard.id);
               spawnRipple(
                 shard.position[0],
@@ -1393,17 +1406,33 @@ export function ClusterCanvas({
         telemetryTimer += dt;
         if (telemetryTimer >= 0.08) {
           telemetryTimer = 0;
-          callbacksRef.current.onTelemetry({
-            x: nav.probePos.x,
-            y: nav.probePos.y,
-            z: nav.probePos.z,
-            yaw: nav.yaw,
-            altitude: Math.max(0, nav.probePos.y - floorY),
-            distanceFromOrigin: distFromOrig,
-            isUncharted: distFromOrig > UNCHARTED_RADIUS,
-            speed,
-            nearestShardDist: nearestUndiscoveredShard,
-          });
+          const altitude = Math.max(0, nav.probePos.y - floorY);
+          const isUncharted = distFromOrig > UNCHARTED_RADIUS;
+          const shardBucket =
+            nearestUndiscoveredShard === null
+              ? "none"
+              : nearestUndiscoveredShard < 28
+                ? "near"
+                : "far";
+          const sig = `${Math.round(nav.probePos.x * 2)}:${Math.round(
+            nav.probePos.z * 2
+          )}:${Math.round(nav.yaw * 25)}:${Math.round(altitude * 2)}:${
+            isUncharted ? 1 : 0
+          }:${shardBucket}`;
+          if (sig !== lastTelemetrySig) {
+            lastTelemetrySig = sig;
+            callbacksRef.current.onTelemetry({
+              x: nav.probePos.x,
+              y: nav.probePos.y,
+              z: nav.probePos.z,
+              yaw: nav.yaw,
+              altitude,
+              distanceFromOrigin: distFromOrig,
+              isUncharted,
+              speed,
+              nearestShardDist: nearestUndiscoveredShard,
+            });
+          }
         }
       }
 
@@ -1591,21 +1620,22 @@ export function ClusterCanvas({
         sp.head.rotation.y += spiritDt * 2.0;
 
         const arr = sp.trailPositions;
+        const spiritTrailLerp = clamp(1 - Math.exp(-spiritDt * 38), 0.08, 0.85);
         for (let k = spiritTrailLength - 1; k > 0; k--) {
           arr[k * 3] = THREE.MathUtils.lerp(
             arr[k * 3],
             arr[(k - 1) * 3],
-            0.48
+            spiritTrailLerp
           );
           arr[k * 3 + 1] = THREE.MathUtils.lerp(
             arr[k * 3 + 1],
             arr[(k - 1) * 3 + 1],
-            0.48
+            spiritTrailLerp
           );
           arr[k * 3 + 2] = THREE.MathUtils.lerp(
             arr[k * 3 + 2],
             arr[(k - 1) * 3 + 2],
-            0.48
+            spiritTrailLerp
           );
         }
         arr[0] = sp.pos.x;
@@ -1650,7 +1680,7 @@ export function ClusterCanvas({
           ripples.splice(i, 1);
         } else {
           const s = 1 + p * 9.5;
-          r.mesh.scale.set(s, s, 1);
+          r.mesh.scale.set(s, 1, s);
           r.material.opacity = (1 - p) * 0.75;
         }
       }
@@ -1676,12 +1706,17 @@ export function ClusterCanvas({
               0.18,
               1
             );
+            const interactive = fade > 0.25;
             el.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, -100%)`;
             el.style.opacity = `${fade}`;
-            el.style.pointerEvents = fade > 0.25 ? "auto" : "none";
+            el.style.pointerEvents = interactive ? "auto" : "none";
+            el.tabIndex = interactive ? 0 : -1;
+            el.setAttribute("aria-hidden", interactive ? "false" : "true");
           } else {
             el.style.opacity = "0";
             el.style.pointerEvents = "none";
+            el.tabIndex = -1;
+            el.setAttribute("aria-hidden", "true");
           }
         }
 
@@ -1701,12 +1736,17 @@ export function ClusterCanvas({
             const alpha = isDiscovered
               ? 0.92
               : clamp(1 - (distFromProbe - 8) / (revealDist - 8), 0, 0.9);
+            const interactive = alpha > 0.22;
             el.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, -100%)`;
             el.style.opacity = `${alpha}`;
-            el.style.pointerEvents = alpha > 0.22 ? "auto" : "none";
+            el.style.pointerEvents = interactive ? "auto" : "none";
+            el.tabIndex = interactive ? 0 : -1;
+            el.setAttribute("aria-hidden", interactive ? "false" : "true");
           } else {
             el.style.opacity = "0";
             el.style.pointerEvents = "none";
+            el.tabIndex = -1;
+            el.setAttribute("aria-hidden", "true");
           }
         }
       } else {
@@ -1715,6 +1755,8 @@ export function ClusterCanvas({
           if (el) {
             el.style.opacity = "0";
             el.style.pointerEvents = "none";
+            el.tabIndex = -1;
+            el.setAttribute("aria-hidden", "true");
           }
         }
         for (const shard of MEMORY_SHARDS) {
@@ -1722,6 +1764,8 @@ export function ClusterCanvas({
           if (el) {
             el.style.opacity = "0";
             el.style.pointerEvents = "none";
+            el.tabIndex = -1;
+            el.setAttribute("aria-hidden", "true");
           }
         }
       }
@@ -1831,6 +1875,8 @@ export function ClusterCanvas({
                   labelRefs.current[lm.id] = el;
                 }}
                 type="button"
+                tabIndex={-1}
+                aria-hidden="true"
                 onClick={() => {
                   flyToLandmarkInternal(lm.id);
                   onDiscoverLandmark(lm.id);
@@ -1875,6 +1921,8 @@ export function ClusterCanvas({
                   shardLabelRefs.current[shard.id] = el;
                 }}
                 type="button"
+                tabIndex={-1}
+                aria-hidden="true"
                 onClick={() => {
                   flyToShardInternal(shard.id);
                   onDiscoverShard(shard.id);

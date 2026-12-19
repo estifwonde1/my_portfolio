@@ -10,10 +10,24 @@ interface ContactPayload {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX_REQUESTS = 5;
+const RATE_MAX_BUCKETS = 2_000;
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 
 function checkRateLimit(key: string): boolean {
   const now = Date.now();
+  if (rateBuckets.size >= RATE_MAX_BUCKETS) {
+    for (const [bucketKey, bucket] of rateBuckets) {
+      if (now > bucket.resetAt) {
+        rateBuckets.delete(bucketKey);
+      }
+    }
+    if (rateBuckets.size >= RATE_MAX_BUCKETS) {
+      const oldestKey = rateBuckets.keys().next().value;
+      if (oldestKey !== undefined) {
+        rateBuckets.delete(oldestKey);
+      }
+    }
+  }
   const entry = rateBuckets.get(key);
   if (!entry || now > entry.resetAt) {
     rateBuckets.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
@@ -28,7 +42,9 @@ function checkRateLimit(key: string): boolean {
 
 export async function POST(request: Request) {
   const forwarded = request.headers.get("x-forwarded-for");
-  const clientIp = forwarded?.split(",")[0]?.trim() || "local";
+  const realIp = request.headers.get("x-real-ip");
+  const clientIp =
+    forwarded?.split(",")[0]?.trim() || realIp?.trim() || "local";
 
   if (!checkRateLimit(clientIp)) {
     return NextResponse.json(
@@ -112,6 +128,8 @@ export async function POST(request: Request) {
   const contactFromEmail =
     process.env.CONTACT_FROM_EMAIL || "Portfolio <onboarding@resend.dev>";
 
+  const safeSubjectName = name.replace(/[\r\n]+/g, " ");
+
   if (resendApiKey && contactToEmail) {
     try {
       const res = await fetch("https://api.resend.com/emails", {
@@ -120,11 +138,12 @@ export async function POST(request: Request) {
           Authorization: `Bearer ${resendApiKey}`,
           "Content-Type": "application/json",
         },
+        signal: AbortSignal.timeout(10_000),
         body: JSON.stringify({
           from: contactFromEmail,
           to: [contactToEmail],
           reply_to: email,
-          subject: `[Portfolio Signal] New message from ${name}`,
+          subject: `[Portfolio Signal] New message from ${safeSubjectName}`,
           text: `From: ${name} <${email}>\n\n${message}`,
         }),
       });
@@ -172,10 +191,13 @@ export async function POST(request: Request) {
     length: message.length,
   });
 
-  return NextResponse.json({
-    status: 202,
-    ok: true,
-    beacon: "SIGNAL_ACCEPTED",
-    message: `Signal received for ${name}.`,
-  });
+  return NextResponse.json(
+    {
+      status: 202,
+      ok: true,
+      beacon: "SIGNAL_ACCEPTED",
+      message: `Signal received for ${name}.`,
+    },
+    { status: 202 }
+  );
 }

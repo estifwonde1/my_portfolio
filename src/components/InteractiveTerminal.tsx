@@ -37,7 +37,7 @@ const QUICK_COMMANDS = [
   "help",
 ];
 
-const KNOWN_COMMANDS = [
+const BASE_COMMANDS = [
   "help",
   "whoami",
   "ls",
@@ -46,6 +46,10 @@ const KNOWN_COMMANDS = [
   "curl /health",
   "experience",
   "contact",
+  "clear",
+];
+
+const WORLD_COMMANDS = [
   "scan",
   "overview",
   "warp core",
@@ -54,12 +58,14 @@ const KNOWN_COMMANDS = [
   "warp chronicle",
   "warp obelisk",
   "warp beacon",
+];
+
+const READER_COMMANDS = [
   "cd about",
   "cd projects",
   "cd stack",
   "cd experience",
   "cd contact",
-  "clear",
 ];
 
 const darkToneMap: Record<NonNullable<OutputLine["tone"]>, string> = {
@@ -127,6 +133,20 @@ export function InteractiveTerminal({
 
   const isLight = theme === "light";
   const toneClassMap = isLight ? lightToneMap : darkToneMap;
+  const knownCommands = useMemo(
+    () => [
+      ...BASE_COMMANDS,
+      ...(onWarpLandmark ? WORLD_COMMANDS : READER_COMMANDS),
+    ],
+    [onWarpLandmark]
+  );
+  const quickCommands = useMemo(
+    () =>
+      worldStats
+        ? ["whoami", "scan", "ls projects/", "cat stack.json", "warp forge", "help"]
+        : QUICK_COMMANDS,
+    [worldStats]
+  );
 
   const nextId = () => {
     counterRef.current += 1;
@@ -460,6 +480,12 @@ export function InteractiveTerminal({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.ctrlKey && e.key.toLowerCase() === "l") {
+      e.preventDefault();
+      setEntries([]);
+      setHistoryIndex(-1);
+      return;
+    }
     if (e.key === "Enter") {
       e.preventDefault();
       executeCommand(input);
@@ -482,7 +508,7 @@ export function InteractiveTerminal({
     } else if (e.key === "Tab") {
       e.preventDefault();
       const lower = input.toLowerCase();
-      const matches = KNOWN_COMMANDS.filter((cmd) => cmd.startsWith(lower));
+      const matches = knownCommands.filter((cmd) => cmd.startsWith(lower));
       if (matches.length === 0) return;
       const exactIdx = matches.indexOf(lower);
       const nextMatch =
@@ -633,7 +659,7 @@ export function InteractiveTerminal({
             >
               quick_run:
             </span>
-            {QUICK_COMMANDS.map((cmd) => (
+            {quickCommands.map((cmd) => (
               <button
                 key={cmd}
                 type="button"

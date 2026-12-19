@@ -348,10 +348,14 @@ export function ClusterExperience() {
     );
   };
 
-  const handleCloseDrawer = () => {
+  const handleCloseDrawer = useCallback(() => {
     setActiveLandmarkId(null);
     setActiveShardId(null);
-  };
+  }, []);
+
+  const handleUserSteer = useCallback(() => {
+    setStoryMode((prev) => (prev ? false : prev));
+  }, []);
 
   const currentApproached = approachedLandmarkId
     ? WORLD_LANDMARKS.find((l) => l.id === approachedLandmarkId) ?? null
@@ -409,9 +413,7 @@ export function ClusterExperience() {
             onDiscoverShard={handleDiscoverShard}
             onSelectShard={handleSelectShard}
             onTelemetry={setTelemetry}
-            onUserSteer={() => {
-              if (storyMode) setStoryMode(false);
-            }}
+            onUserSteer={handleUserSteer}
             onWebGLError={handleWebGLError}
           />
         )}

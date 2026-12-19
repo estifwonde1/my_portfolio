@@ -7,14 +7,14 @@ export default function Home() {
       <ClusterExperience />
 
       {/* Semantic SSR summary for search engines & non-JS crawlers */}
-      <div className="sr-only">
-        <h1>
+      <section className="sr-only" aria-label="Portfolio summary">
+        <h2>
           {portfolioData.identity.name} — {portfolioData.identity.role}
-        </h1>
+        </h2>
         <p>{portfolioData.identity.headline}</p>
         <p>{portfolioData.identity.subheadline}</p>
         <p>{portfolioData.about.intro}</p>
-        <h2>Featured Systems</h2>
+        <h3>Featured Systems</h3>
         <ul>
           {portfolioData.projects.map((project) => (
             <li key={project.id}>
@@ -23,7 +23,7 @@ export default function Home() {
             </li>
           ))}
         </ul>
-        <h2>Experience</h2>
+        <h3>Experience</h3>
         <ul>
           {portfolioData.experience.map((exp) => (
             <li key={exp.commitHash}>
@@ -34,7 +34,7 @@ export default function Home() {
             </li>
           ))}
         </ul>
-      </div>
+      </section>
     </>
   );
 }

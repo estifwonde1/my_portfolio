@@ -46,7 +46,22 @@ export function StoryInspectorDrawer({
   onOverview,
 }: StoryInspectorDrawerProps) {
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const bodyScrollRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [contactName, setContactName] = useState("");
@@ -70,14 +85,20 @@ export function StoryInspectorDrawer({
     closeBtnRef.current?.focus();
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onCloseRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
       previousFocusRef.current?.focus?.();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (bodyScrollRef.current) {
+      bodyScrollRef.current.scrollTop = 0;
+    }
+  }, [landmarkId, shardId]);
 
   const landmark = landmarkId
     ? WORLD_LANDMARKS.find((l) => l.id === landmarkId) ?? null
@@ -108,7 +129,13 @@ export function StoryInspectorDrawer({
     try {
       await navigator.clipboard.writeText(portfolioData.identity.email);
       setCopiedEmail(true);
-      window.setTimeout(() => setCopiedEmail(false), 1800);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopiedEmail(false);
+      }, 1800);
     } catch {
       setCopiedEmail(false);
     }
@@ -146,7 +173,14 @@ export function StoryInspectorDrawer({
           website: contactWebsite,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({
+        status: res.status,
+        ok: res.ok,
+        error: res.ok ? undefined : "UNEXPECTED_RESPONSE",
+        message: res.ok
+          ? "Signal received."
+          : `Server returned HTTP ${res.status}. Please email directly instead.`,
+      }));
       if (!res.ok) {
         setContactStatus("error");
         setContactResponse(JSON.stringify(data, null, 2));
@@ -259,7 +293,7 @@ export function StoryInspectorDrawer({
       </div>
 
       {/* Scrollable Body */}
-      <div className="flex-1 overflow-y-auto px-6 py-5">
+      <div ref={bodyScrollRef} className="flex-1 overflow-y-auto px-6 py-5">
         {/* MEMORY SHARD / LATENT ANOMALY VIEW */}
         {shard && (
           <div className="space-y-5">
@@ -893,6 +927,7 @@ export function StoryInspectorDrawer({
                   id="world-contact-name"
                   type="text"
                   required
+                  maxLength={120}
                   value={contactName}
                   onChange={(e) => {
                     setContactName(e.target.value);
@@ -914,6 +949,7 @@ export function StoryInspectorDrawer({
                   id="world-contact-email"
                   type="email"
                   required
+                  maxLength={200}
                   value={contactEmail}
                   onChange={(e) => {
                     setContactEmail(e.target.value);
@@ -935,6 +971,7 @@ export function StoryInspectorDrawer({
                   id="world-contact-msg"
                   rows={3}
                   required
+                  maxLength={4000}
                   value={contactMessage}
                   onChange={(e) => {
                     setContactMessage(e.target.value);
