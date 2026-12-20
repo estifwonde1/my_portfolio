@@ -53,7 +53,7 @@ export function ClusterExperience() {
   const worldRef = useRef<ClusterWorldHandle | null>(null);
 
   const [viewMode, setViewMode] = useState<"world" | "reader">("world");
-  const [worldMounted, setWorldMounted] = useState(true);
+  const [worldMounted, setWorldMounted] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [entered, setEntered] = useState(false);
@@ -137,6 +137,8 @@ export function ClusterExperience() {
       if (params.get("mode") === "reader") {
         setViewMode("reader");
         setWorldMounted(false);
+      } else {
+        setWorldMounted(true);
       }
       setHydrated(true);
     });
@@ -216,10 +218,14 @@ export function ClusterExperience() {
     };
   }, []);
 
-  // Global 'H' hotkey to toggle Zen Mode (pure art exploration without chrome)
+  // Global 'H' hotkey (Zen Mode) and 'Escape' to close mobile sanctuary popover
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!entered || viewMode !== "world") return;
+      if (e.key === "Escape") {
+        setMobileSanctuariesOpen(false);
+        return;
+      }
       const target = e.target;
       if (
         target instanceof HTMLElement &&
@@ -420,11 +426,33 @@ export function ClusterExperience() {
 
         {/* ARRIVAL PROLOGUE OVERLAY */}
         {viewMode === "world" && !entered && (
-          <div className="pointer-events-auto fixed inset-0 z-30 flex items-center justify-center bg-[radial-gradient(circle_at_center,rgba(19,13,16,0.22)_0%,rgba(14,9,11,0.84)_100%)] px-5">
-            <div className="w-full max-w-2xl rounded-3xl border border-[#f4ede2]/16 bg-[#140e11]/82 p-7 shadow-[0_36px_110px_-20px_rgba(0,0,0,0.92)] backdrop-blur-2xl sm:p-11">
+          <div
+            className={`pointer-events-auto fixed inset-0 z-30 flex items-center justify-center px-5 transition-colors duration-500 ${
+              isLight
+                ? "bg-[radial-gradient(circle_at_center,rgba(232,225,213,0.22)_0%,rgba(218,209,195,0.78)_100%)]"
+                : "bg-[radial-gradient(circle_at_center,rgba(19,13,16,0.22)_0%,rgba(14,9,11,0.84)_100%)]"
+            }`}
+          >
+            <div
+              className={`w-full max-w-2xl rounded-3xl border p-7 backdrop-blur-2xl transition-colors duration-500 sm:p-11 ${
+                isLight
+                  ? "border-[#161314]/15 bg-[#f7f2ea]/88 text-[#161314] shadow-[0_36px_110px_-20px_rgba(22,19,20,0.24)]"
+                  : "border-[#f4ede2]/16 bg-[#140e11]/82 text-[#f4ede2] shadow-[0_36px_110px_-20px_rgba(0,0,0,0.92)]"
+              }`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-2 rounded-full border border-[#e4b269]/35 bg-[#e85a3c]/12 px-3.5 py-1 font-mono text-[10px] tracking-[0.18em] text-[#f4c88c]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#e85a3c] animate-pulse" />
+                <div
+                  className="inline-flex items-center gap-2 rounded-full border px-3.5 py-1 font-mono text-[10px] tracking-[0.18em]"
+                  style={{
+                    borderColor: `${pal.uiAccentSecondary}59`,
+                    backgroundColor: `${pal.uiAccent}1f`,
+                    color: isLight ? pal.uiAccent : pal.uiAccentSecondary,
+                  }}
+                >
+                  <span
+                    className="h-1.5 w-1.5 rounded-full animate-pulse"
+                    style={{ backgroundColor: pal.uiAccent }}
+                  />
                   <span>
                     LATENT ATELIER // {portfolioData.identity.handle.toUpperCase()}
                   </span>
@@ -433,19 +461,33 @@ export function ClusterExperience() {
                 <button
                   type="button"
                   onClick={handleCyclePalette}
-                  className="rounded-full border border-[#f4ede2]/15 bg-[#1d1418]/70 px-3 py-1 font-mono text-[10px] tracking-wider text-[#d4c3b4] transition-colors hover:border-[#e4b269]/50 hover:text-[#f4ede2]"
+                  className={`rounded-full border px-3 py-1 font-mono text-[10px] tracking-wider transition-colors ${
+                    isLight
+                      ? "border-[#161314]/15 bg-[#ece4d7]/80 text-[#3f3730] hover:border-[#2048d5] hover:text-[#161314]"
+                      : "border-[#f4ede2]/15 bg-[#1d1418]/70 text-[#d4c3b4] hover:border-[#e4b269]/50 hover:text-[#f4ede2]"
+                  }`}
                 >
                   Palette: {pal.name} ↻
                 </button>
               </div>
 
-              <h1 className="font-editorial mt-6 text-4xl font-normal tracking-tight text-[#f7f0e6] sm:text-6xl sm:leading-[1.03]">
+              <h1
+                className={`font-editorial mt-6 text-4xl font-normal tracking-tight sm:text-6xl sm:leading-[1.03] ${
+                  isLight ? "text-[#161314]" : "text-[#f7f0e6]"
+                }`}
+              >
                 Step inside the{" "}
-                <span className="italic text-[#e85a3c]">Latent Drift</span> of{" "}
-                {portfolioData.identity.name}.
+                <span className="italic" style={{ color: pal.uiAccent }}>
+                  Latent Drift
+                </span>{" "}
+                of {portfolioData.identity.name}.
               </h1>
 
-              <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#cbbcae] sm:text-[15px]">
+              <p
+                className={`mt-4 max-w-xl text-sm leading-relaxed sm:text-[15px] ${
+                  isLight ? "text-[#473e37]" : "text-[#cbbcae]"
+                }`}
+              >
                 A vast, denoising terrain of generative systems, distributed
                 architecture, and uncharted wilderness. Soar between six
                 sanctuaries — or ignore every beacon and get genuinely lost past
@@ -456,7 +498,8 @@ export function ClusterExperience() {
                 <button
                   type="button"
                   onClick={handleStartFreeRoam}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#e85a3c] px-6 py-3 font-mono text-xs font-semibold tracking-wide text-[#130d10] transition-all hover:bg-[#f06e52] hover:shadow-[0_0_32px_rgba(232,90,60,0.45)]"
+                  className={`inline-flex items-center gap-2 rounded-full px-6 py-3 font-mono text-xs font-semibold tracking-wide transition-all hover:opacity-90 ${accentBtnText}`}
+                  style={{ backgroundColor: pal.uiAccent }}
                 >
                   <span>✦ Wander Freely</span>
                 </button>
@@ -464,7 +507,11 @@ export function ClusterExperience() {
                 <button
                   type="button"
                   onClick={handleStartDrift}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#e4b269]/45 bg-[#e4b269]/10 px-5 py-3 font-mono text-xs text-[#f6c98e] transition-colors hover:bg-[#e4b269]/20"
+                  className={`inline-flex items-center gap-2 rounded-full border px-5 py-3 font-mono text-xs transition-colors ${
+                    isLight
+                      ? "border-[#2048d5]/35 bg-[#2048d5]/10 text-[#2048d5] hover:bg-[#2048d5]/18"
+                      : "border-[#e4b269]/45 bg-[#e4b269]/10 text-[#f6c98e] hover:bg-[#e4b269]/20"
+                  }`}
                 >
                   <span>◎ Drift &amp; Get Lost</span>
                 </button>
@@ -472,7 +519,11 @@ export function ClusterExperience() {
                 <button
                   type="button"
                   onClick={handleStartStory}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#f4ede2]/20 bg-[#1c1418]/75 px-5 py-3 font-mono text-xs text-[#f4ede2] transition-colors hover:border-[#e4b269]/60"
+                  className={`inline-flex items-center gap-2 rounded-full border px-5 py-3 font-mono text-xs transition-colors ${
+                    isLight
+                      ? "border-[#161314]/20 bg-[#ece4d7]/80 text-[#161314] hover:border-[#2048d5]"
+                      : "border-[#f4ede2]/20 bg-[#1c1418]/75 text-[#f4ede2] hover:border-[#e4b269]/60"
+                  }`}
                 >
                   <span>Guided Journey →</span>
                 </button>
@@ -480,27 +531,46 @@ export function ClusterExperience() {
                 <button
                   type="button"
                   onClick={() => switchViewMode("reader")}
-                  className="inline-flex items-center gap-1 rounded-full px-3 py-3 font-mono text-xs text-[#b2a395] transition-colors hover:text-[#f4ede2]"
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-3 font-mono text-xs transition-colors ${
+                    isLight
+                      ? "text-[#5c5249] hover:text-[#161314]"
+                      : "text-[#b2a395] hover:text-[#f4ede2]"
+                  }`}
                 >
                   <span>Reader Mode ↗</span>
                 </button>
               </div>
 
-              <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[#f4ede2]/10 pt-5 font-mono text-[11px] text-[#b2a395]">
+              <div
+                className={`mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 border-t pt-5 font-mono text-[11px] ${
+                  isLight
+                    ? "border-[#161314]/12 text-[#5c5249]"
+                    : "border-[#f4ede2]/10 text-[#b2a395]"
+                }`}
+              >
                 <span>
-                  <strong className="text-[#f4ede2]">WASD</strong> soar (+Shift
-                  surge)
+                  <strong className={isLight ? "text-[#161314]" : "text-[#f4ede2]"}>
+                    WASD
+                  </strong>{" "}
+                  soar (+Shift surge)
                 </span>
                 <span>
-                  <strong className="text-[#f4ede2]">Space / Q</strong> ascend ·
-                  descend
+                  <strong className={isLight ? "text-[#161314]" : "text-[#f4ede2]"}>
+                    Space / Q
+                  </strong>{" "}
+                  ascend · descend
                 </span>
                 <span>
-                  <strong className="text-[#f4ede2]">F</strong> resonance ping
+                  <strong className={isLight ? "text-[#161314]" : "text-[#f4ede2]"}>
+                    F
+                  </strong>{" "}
+                  resonance ping
                 </span>
                 <span>
-                  <strong className="text-[#f4ede2]">Drag / Pinch</strong> look
-                  · zoom · glide
+                  <strong className={isLight ? "text-[#161314]" : "text-[#f4ede2]"}>
+                    Drag / Pinch
+                  </strong>{" "}
+                  look · zoom · glide
                 </span>
               </div>
             </div>

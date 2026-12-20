@@ -35,13 +35,23 @@ export function RadarCompass({
 
   const size = 144;
   const center = size / 2;
-  const scale = (size * 0.44) / WORLD_BOUNDS;
+  const maxRadius = size * 0.44;
+  const scale = maxRadius / WORLD_BOUNDS;
   const unchartedPx = UNCHARTED_RADIUS * scale;
 
-  const toRadar = (x: number, z: number) => ({
-    rx: center + x * scale,
-    ry: center + z * scale,
-  });
+  const toRadar = (x: number, z: number) => {
+    let dx = x * scale;
+    let dy = z * scale;
+    const mag = Math.hypot(dx, dy);
+    if (mag > maxRadius) {
+      dx = (dx / mag) * maxRadius;
+      dy = (dy / mag) * maxRadius;
+    }
+    return {
+      rx: center + dx,
+      ry: center + dy,
+    };
+  };
 
   const probe = toRadar(telemetry.x, telemetry.z);
   const facingDeg = (-telemetry.yaw * 180) / Math.PI;
@@ -171,6 +181,7 @@ export function RadarCompass({
               key={lm.id}
               type="button"
               title={`Glide to ${lm.title}`}
+              aria-label={`Glide to ${lm.title}`}
               onClick={() => onWarpLandmark(lm.id)}
               style={{
                 left: `${pt.rx}px`,
@@ -204,6 +215,7 @@ export function RadarCompass({
           type="button"
           onClick={onPing}
           title="Emit Resonance Wave & Guiding Thread (F)"
+          aria-label="Emit Resonance Wave and Guiding Thread"
           className="font-semibold transition-opacity hover:opacity-100"
           style={{ color: pal.uiAccent }}
         >

@@ -102,3 +102,14 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(232, 90, 60, 0.48);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-cursor,
+  .animate-signal-drift {
+    animation: none;
+  }
+}

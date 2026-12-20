@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { portfolioData } from "@/data/portfolio";
 
 const navItems = [
@@ -18,6 +18,15 @@ interface NavbarProps {
 export function Navbar({ onReturnToWorld }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { name, handle } = portfolioData.identity;
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileOpen]);
 
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--border-subtle)] bg-[#110d0f]/90 backdrop-blur-md">

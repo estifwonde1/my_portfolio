@@ -67,7 +67,22 @@ export function ProjectsSection() {
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setActiveFilter(tab.id)}
+                  onClick={() => {
+                    const nextFilter = tab.id;
+                    setActiveFilter(nextFilter);
+                    const nextList =
+                      nextFilter === "all"
+                        ? portfolioData.projects
+                        : portfolioData.projects.filter((project) =>
+                            project.categories.includes(nextFilter)
+                          );
+                    if (
+                      expandedId &&
+                      !nextList.some((project) => project.id === expandedId)
+                    ) {
+                      setExpandedId(nextList[0]?.id ?? null);
+                    }
+                  }}
                   className={`rounded-full px-3 py-1.5 font-mono text-[11px] transition-colors ${
                     active
                       ? "bg-[#e85a3c]/20 text-[#f6c98e]"
@@ -137,7 +152,10 @@ export function ProjectsSection() {
                   </div>
 
                   {isExpanded && (
-                    <div className="mt-5 rounded-xl border border-[#e85a3c]/25 bg-[#120d10] p-4">
+                    <div
+                      id={`architecture-${project.id}`}
+                      className="mt-5 rounded-xl border border-[#e85a3c]/25 bg-[#120d10] p-4"
+                    >
                       <div className="font-mono text-[11px] text-[#e85a3c]">
                         $ cat {project.slug}/architecture.md
                       </div>
@@ -176,6 +194,8 @@ export function ProjectsSection() {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[#130e11] px-6 py-3.5 font-mono text-xs">
                   <button
                     type="button"
+                    aria-expanded={isExpanded}
+                    aria-controls={`architecture-${project.id}`}
                     onClick={() =>
                       setExpandedId(isExpanded ? null : project.id)
                     }

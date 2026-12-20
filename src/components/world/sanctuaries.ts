@@ -42,7 +42,8 @@ export function buildSanctuaries(
   scene: THREE.Scene,
   timeShaderMaterials: THREE.ShaderMaterial[],
   tagClickable: (obj: THREE.Object3D, meta: ClickableMeta) => void,
-  brassMaterial: THREE.MeshStandardMaterial
+  brassMaterial: THREE.MeshStandardMaterial,
+  pixelRatio = 1
 ): SanctuariesBuildResult {
   const animators: LandmarkAnimator[] = [];
   const lights: {
@@ -184,7 +185,7 @@ export function buildSanctuaries(
     const swarmGeo = new THREE.BufferGeometry();
     swarmGeo.setAttribute("position", new THREE.BufferAttribute(swarmBase, 3));
     swarmGeo.setAttribute("aNoisePos", new THREE.BufferAttribute(swarmNoise, 3));
-    const swarmMat = createDenoiseSwarmMaterial(0xf6c98e, 22.0);
+    const swarmMat = createDenoiseSwarmMaterial(0xf6c98e, 22.0, pixelRatio);
     const swarmPoints = new THREE.Points(swarmGeo, swarmMat);
     swarmPoints.position.y = 4.6;
     group.add(swarmPoints);

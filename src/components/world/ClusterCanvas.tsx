@@ -518,7 +518,7 @@ export function ClusterCanvas({
       "aHeightOffset",
       new THREE.BufferAttribute(moteHeightOffsets, 1)
     );
-    const moteMat = createMoteFieldMaterial(initialPal.moteTint, 18.0 * dpr);
+    const moteMat = createMoteFieldMaterial(initialPal.moteTint, 18.0, dpr);
     const moteField = new THREE.Points(moteGeo, moteMat);
     moteField.frustumCulled = false;
     scene.add(moteField);
@@ -742,7 +742,8 @@ export function ClusterCanvas({
       scene,
       timeShaderMaterials,
       tagClickable,
-      brassMaterial
+      brassMaterial,
+      dpr
     );
 
     const { floatingRelics, spirits, shardEntries, spiritTrailLength } =
@@ -976,6 +977,15 @@ export function ClusterCanvas({
       if (!stateRef.current.entered || stateRef.current.paused) return;
       if (isTypingTarget(e.target)) return;
       const key = e.key.toLowerCase();
+
+      // Let Space activate focused buttons/links/tabs instead of hijacking for ascent
+      if (
+        key === " " &&
+        e.target instanceof HTMLElement &&
+        e.target.closest("button, a, [role='button'], [role='tab']")
+      ) {
+        return;
+      }
 
       if (key === "f") {
         e.preventDefault();

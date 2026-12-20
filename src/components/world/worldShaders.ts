@@ -603,7 +603,8 @@ export function createAuroraCurtainMaterial(
  */
 export function createMoteFieldMaterial(
   colorHex: number,
-  pointSize = 16.0
+  pointSize = 18.0,
+  pixelRatio = 1.0
 ): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true,
@@ -614,6 +615,7 @@ export function createMoteFieldMaterial(
       uColor: { value: new THREE.Color(colorHex) },
       uOpacity: { value: 0.58 },
       uSize: { value: pointSize },
+      uPixelRatio: { value: pixelRatio },
       uReducedMotion: { value: 0.0 },
     },
     vertexShader: /* glsl */ `
@@ -623,6 +625,7 @@ export function createMoteFieldMaterial(
 
       uniform float uTime;
       uniform float uSize;
+      uniform float uPixelRatio;
       uniform float uReducedMotion;
 
       varying float vAlpha;
@@ -640,7 +643,7 @@ export function createMoteFieldMaterial(
 
         vec4 mvPosition = modelViewMatrix * vec4(displaced, 1.0);
         gl_Position = projectionMatrix * mvPosition;
-        gl_PointSize = clamp(uSize / max(-mvPosition.z, 1.0), 1.5, 9.0);
+        gl_PointSize = clamp((uSize * uPixelRatio) / max(-mvPosition.z, 1.0), 1.5 * uPixelRatio, 9.0 * uPixelRatio);
 
         float edgeFade = smoothstep(0.0, 3.0, rise) * smoothstep(27.0, 22.0, rise);
         vAlpha = edgeFade;
@@ -667,7 +670,8 @@ export function createMoteFieldMaterial(
  */
 export function createDenoiseSwarmMaterial(
   colorHex: number,
-  pointSize = 18.0
+  pointSize = 18.0,
+  pixelRatio = 1.0
 ): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true,
@@ -677,17 +681,19 @@ export function createDenoiseSwarmMaterial(
       uDenoise: { value: 0.5 },
       uColor: { value: new THREE.Color(colorHex) },
       uSize: { value: pointSize },
+      uPixelRatio: { value: pixelRatio },
     },
     vertexShader: /* glsl */ `
       attribute vec3 aNoisePos;
       uniform float uDenoise;
       uniform float uSize;
+      uniform float uPixelRatio;
 
       void main() {
         vec3 pos = mix(aNoisePos, position, uDenoise);
         vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
         gl_Position = projectionMatrix * mvPosition;
-        gl_PointSize = clamp(uSize / max(-mvPosition.z, 1.0), 1.8, 10.0);
+        gl_PointSize = clamp((uSize * uPixelRatio) / max(-mvPosition.z, 1.0), 1.8 * uPixelRatio, 10.0 * uPixelRatio);
       }
     `,
     fragmentShader: /* glsl */ `
