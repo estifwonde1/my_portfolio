@@ -70,6 +70,7 @@ export function ClusterExperience() {
     portfolioData.projects[0]?.id ?? null
   );
   const [activeShardId, setActiveShardId] = useState<string | null>(null);
+  const [journalOpen, setJournalOpen] = useState(false);
   const [approachedLandmarkId, setApproachedLandmarkId] =
     useState<LandmarkId | null>(null);
 
@@ -218,28 +219,45 @@ export function ClusterExperience() {
     };
   }, []);
 
-  // Global 'H' hotkey (Zen Mode) and 'Escape' to close mobile sanctuary popover
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!entered || viewMode !== "world") return;
-      if (e.key === "Escape") {
-        setMobileSanctuariesOpen(false);
-        return;
-      }
-      const target = e.target;
-      if (
-        target instanceof HTMLElement &&
-        ["input", "textarea", "select"].includes(target.tagName.toLowerCase())
-      ) {
-        return;
-      }
-      if (e.key.toLowerCase() === "h") {
-        setZenMode((prev) => !prev);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [entered, viewMode]);
+  const handleToggleAudio = useCallback(() => {
+    const actual = ambientAudio.setEnabled(!audioOn);
+    setAudioOn(actual);
+  }, [audioOn]);
+
+  const handleOpenJournal = useCallback(() => {
+    setZenMode(false);
+    setMobileSanctuariesOpen(false);
+    setActiveLandmarkId(null);
+    setActiveShardId(null);
+    setJournalOpen(true);
+  }, []);
+
+  const handleCloseDrawer = useCallback(() => {
+    setActiveLandmarkId(null);
+    setActiveShardId(null);
+    setJournalOpen(false);
+  }, []);
+
+  const handleResetProgress = useCallback(() => {
+    setDiscoveredLandmarks([]);
+    setDiscoveredShards([]);
+    setToast(null);
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          paletteId,
+          discoveredLandmarks: [],
+          discoveredShards: [],
+        })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [paletteId]);
+
+  const drawerOpen =
+    activeLandmarkId !== null || activeShardId !== null || journalOpen;
 
   const handleDiscoverLandmark = useCallback(
     (id: LandmarkId) => {
@@ -289,6 +307,7 @@ export function ClusterExperience() {
     (id: LandmarkId, projectId?: string) => {
       setZenMode(false);
       setMobileSanctuariesOpen(false);
+      setJournalOpen(false);
       setActiveShardId(null);
       setActiveLandmarkId(id);
       if (projectId) {
@@ -301,22 +320,74 @@ export function ClusterExperience() {
   const handleSelectShard = useCallback((id: string) => {
     setZenMode(false);
     setMobileSanctuariesOpen(false);
+    setJournalOpen(false);
     setActiveLandmarkId(null);
     setActiveShardId(id);
   }, []);
 
   const handleWarpLandmark = useCallback(
     (id: LandmarkId, openDrawer = true) => {
+      setZenMode(false);
       setMobileSanctuariesOpen(false);
       worldRef.current?.flyToLandmark(id);
       handleDiscoverLandmark(id);
       if (openDrawer) {
+        setJournalOpen(false);
         setActiveShardId(null);
         setActiveLandmarkId(id);
       }
     },
     [handleDiscoverLandmark]
   );
+
+  // Global hotkeys in 3D world: 'H' (Zen), 'J' (Journal), 'M' (Audio), '1'-'6' (Sanctuaries), 'Escape'
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!entered || viewMode !== "world") return;
+      if (e.key === "Escape") {
+        setMobileSanctuariesOpen(false);
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target;
+      if (
+        target instanceof HTMLElement &&
+        (["input", "textarea", "select"].includes(
+          target.tagName.toLowerCase()
+        ) ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (drawerOpen) return;
+
+      const lower = e.key.toLowerCase();
+      if (lower === "h") {
+        setZenMode((prev) => !prev);
+      } else if (lower === "j") {
+        e.preventDefault();
+        handleOpenJournal();
+      } else if (lower === "m") {
+        e.preventDefault();
+        handleToggleAudio();
+      } else if (lower >= "1" && lower <= "6") {
+        const lmId = STORY_SEQUENCE[Number(lower) - 1];
+        if (lmId) {
+          e.preventDefault();
+          handleWarpLandmark(lmId, true);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [
+    entered,
+    viewMode,
+    drawerOpen,
+    handleOpenJournal,
+    handleToggleAudio,
+    handleWarpLandmark,
+  ]);
 
   const handleStartFreeRoam = () => {
     setEntered(true);
@@ -335,13 +406,9 @@ export function ClusterExperience() {
     setStoryMode(true);
     worldRef.current?.flyToLandmark("core");
     handleDiscoverLandmark("core");
+    setJournalOpen(false);
     setActiveShardId(null);
     setActiveLandmarkId("core");
-  };
-
-  const handleToggleAudio = () => {
-    const actual = ambientAudio.setEnabled(!audioOn);
-    setAudioOn(actual);
   };
 
   const handleCyclePalette = () => {
@@ -353,11 +420,6 @@ export function ClusterExperience() {
       0.6
     );
   };
-
-  const handleCloseDrawer = useCallback(() => {
-    setActiveLandmarkId(null);
-    setActiveShardId(null);
-  }, []);
 
   const handleUserSteer = useCallback(() => {
     setStoryMode((prev) => (prev ? false : prev));
@@ -382,7 +444,6 @@ export function ClusterExperience() {
     return STORY_SEQUENCE[idx + 1];
   })();
 
-  const drawerOpen = activeLandmarkId !== null || activeShardId !== null;
   const nearUndiscoveredShard =
     telemetry.nearestShardDist !== null && telemetry.nearestShardDist < 28;
 
@@ -407,6 +468,7 @@ export function ClusterExperience() {
             worldRef={worldRef}
             entered={entered}
             paused={viewMode !== "world"}
+            drawerOpen={drawerOpen}
             reducedMotion={reducedMotion}
             paletteId={paletteId}
             activeLandmarkId={activeLandmarkId}
@@ -627,24 +689,32 @@ export function ClusterExperience() {
                   className={`h-3.5 w-px ${isLight ? "bg-[#161314]/15" : "bg-[#f4ede2]/15"}`}
                 />
 
-                <div
-                  className={`flex items-center gap-3 font-mono text-[10px] ${mutedText}`}
+                <button
+                  type="button"
+                  onClick={handleOpenJournal}
+                  title="Open Field Journal & Echoes Codex (J)"
+                  className={`flex items-center gap-3 rounded-full px-2 py-0.5 font-mono text-[10px] transition-colors ${mutedText} ${
+                    isLight
+                      ? "hover:bg-[#161314]/8 hover:text-[#161314]"
+                      : "hover:bg-[#f4ede2]/10 hover:text-[#f4ede2]"
+                  }`}
                 >
-                  <span title="Sanctuaries awakened">
+                  <span>
                     <span style={{ color: pal.uiAccent }}>
                       {discoveredLandmarks.length}
                     </span>
                     /{WORLD_LANDMARKS.length}{" "}
                     <span className="hidden sm:inline">sanctuaries</span>
                   </span>
-                  <span title="Hidden latent echoes recovered">
+                  <span>
                     <span style={{ color: pal.uiAccentSecondary }}>
                       {discoveredShards.length}
                     </span>
                     /{MEMORY_SHARDS.length}{" "}
                     <span className="hidden sm:inline">echoes</span>
                   </span>
-                </div>
+                  <span className="hidden opacity-75 md:inline">[J]</span>
+                </button>
               </div>
 
               {/* Center Quick-Glide Sanctuary Rail (Desktop) */}
@@ -1039,8 +1109,14 @@ export function ClusterExperience() {
                         · Ascend / Descend
                       </div>
                       <div className={mutedText}>
-                        <span style={{ color: pal.uiAccent }}>F / H</span> ·
-                        Resonance Ping / Zen
+                        <span style={{ color: pal.uiAccent }}>F / H / J</span> ·
+                        Ping / Zen / Journal
+                      </div>
+                      <div className={mutedText}>
+                        <span style={{ color: pal.uiAccentSecondary }}>
+                          1–6 / M
+                        </span>{" "}
+                        · Sanctuaries / Audio
                       </div>
                     </div>
                   ) : (
@@ -1064,13 +1140,18 @@ export function ClusterExperience() {
             landmarkId={activeLandmarkId}
             focusedProjectId={focusedProjectId}
             shardId={activeShardId}
+            journalOpen={journalOpen}
             discoveredLandmarks={discoveredLandmarks}
             discoveredShards={discoveredShards}
             paletteId={paletteId}
             onClose={handleCloseDrawer}
             onNavigateChapter={(id) => handleWarpLandmark(id, true)}
+            onSelectShard={handleSelectShard}
+            onFlyToShard={(id) => worldRef.current?.flyToShard(id)}
+            onOpenJournal={handleOpenJournal}
             onSelectProject={(projectId) => setFocusedProjectId(projectId)}
             onSetPalette={(p) => setPaletteId(p)}
+            onResetProgress={handleResetProgress}
             onOverview={() => {
               handleCloseDrawer();
               worldRef.current?.resetOverview();
@@ -1082,6 +1163,12 @@ export function ClusterExperience() {
       {/* READER / CLASSIC PORTFOLIO VIEW */}
       {viewMode === "reader" && (
         <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--fg-primary)]">
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-[#e85a3c] focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:font-semibold focus:text-[#130d10]"
+          >
+            Skip to main content
+          </a>
           <Navbar
             onReturnToWorld={
               webglFailed ? undefined : () => switchViewMode("world")
@@ -1095,7 +1182,7 @@ export function ClusterExperience() {
             </div>
           )}
 
-          <main className="flex-1">
+          <main id="main-content" className="flex-1">
             <HeroSection />
             <AboutSection />
             <ProjectsSection />

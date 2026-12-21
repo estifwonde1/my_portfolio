@@ -141,6 +141,7 @@ export function ContactSection() {
                 <button
                   type="button"
                   onClick={handleCopyEmail}
+                  aria-live="polite"
                   className="shrink-0 rounded-full border border-[#f4ede2]/16 px-2.5 py-1 font-mono text-[11px] text-[#d5c6b8] transition-colors hover:border-[#e4b269]/55 hover:text-[#f6c98e]"
                 >
                   {copied ? "copied ✓" : "copy"}
@@ -221,7 +222,10 @@ export function ContactSection() {
                       value={name}
                       onChange={(e) => {
                         setName(e.target.value);
-                        if (status === "error") setResponsePayload(null);
+                        if (status === "error" || status === "sent") {
+                          setStatus("idle");
+                          setResponsePayload(null);
+                        }
                       }}
                       placeholder="Jane Doe"
                       className="mt-1.5 w-full rounded-xl border border-[#f4ede2]/12 bg-[#120d10] px-3.5 py-2.5 font-mono text-xs text-[#f4ede2] placeholder:text-[#7d6e63] focus:border-[#e4b269]/60 focus:outline-none"
@@ -242,7 +246,10 @@ export function ContactSection() {
                       value={email}
                       onChange={(e) => {
                         setEmail(e.target.value);
-                        if (status === "error") setResponsePayload(null);
+                        if (status === "error" || status === "sent") {
+                          setStatus("idle");
+                          setResponsePayload(null);
+                        }
                       }}
                       placeholder="jane@company.com"
                       className="mt-1.5 w-full rounded-xl border border-[#f4ede2]/12 bg-[#120d10] px-3.5 py-2.5 font-mono text-xs text-[#f4ede2] placeholder:text-[#7d6e63] focus:border-[#e4b269]/60 focus:outline-none"
@@ -265,7 +272,10 @@ export function ContactSection() {
                     value={message}
                     onChange={(e) => {
                       setMessage(e.target.value);
-                      if (status === "error") setResponsePayload(null);
+                      if (status === "error" || status === "sent") {
+                        setStatus("idle");
+                        setResponsePayload(null);
+                      }
                     }}
                     placeholder="Tell me about the system, role, or AI project you're building..."
                     className="mt-1.5 w-full rounded-xl border border-[#f4ede2]/12 bg-[#120d10] px-3.5 py-2.5 font-mono text-xs text-[#f4ede2] placeholder:text-[#7d6e63] focus:border-[#e4b269]/60 focus:outline-none"
@@ -291,6 +301,8 @@ export function ContactSection() {
 
                 {responsePayload && (
                   <div
+                    role={status === "error" ? "alert" : "status"}
+                    aria-live="polite"
                     className={`mt-4 rounded-xl border p-3.5 font-mono text-xs ${
                       status === "sent"
                         ? "border-[#67b7a4]/35 bg-[#67b7a4]/10 text-[#7bd1bd]"

@@ -8,6 +8,7 @@ export interface InteractiveTerminalProps {
   theme?: "dark" | "light";
   onWarpLandmark?: (id: LandmarkId) => void;
   onOverview?: () => void;
+  onOpenJournal?: () => void;
   worldStats?: {
     landmarksFound: number;
     totalLandmarks: number;
@@ -51,6 +52,7 @@ const BASE_COMMANDS = [
 
 const WORLD_COMMANDS = [
   "scan",
+  "journal",
   "overview",
   "warp core",
   "warp forge",
@@ -120,6 +122,7 @@ export function InteractiveTerminal({
   theme = "dark",
   onWarpLandmark,
   onOverview,
+  onOpenJournal,
   worldStats,
 }: InteractiveTerminalProps = {}) {
   const [activeTab, setActiveTab] = useState<"shell" | "api">("shell");
@@ -229,6 +232,15 @@ export function InteractiveTerminal({
                 text: "  scan              Show discovered sanctuaries & memory echoes",
                 tone: "cyan" as const,
               },
+              ...(onOpenJournal
+                ? [
+                    {
+                      id: nextId(),
+                      text: "  journal           Open Field Journal & Echoes Codex",
+                      tone: "cyan" as const,
+                    },
+                  ]
+                : []),
               {
                 id: nextId(),
                 text: "  overview          Pull camera back to full cluster view",
@@ -364,6 +376,15 @@ export function InteractiveTerminal({
           id: nextId(),
           text: "  hint        : try wandering past the outer ridges — even behind arrival.",
           tone: "muted",
+        },
+      ];
+    } else if (normalized === "journal" && onOpenJournal) {
+      onOpenJournal();
+      lines = [
+        {
+          id: nextId(),
+          text: "Opening Field Journal & Echoes Codex...",
+          tone: "emerald",
         },
       ];
     } else if (normalized === "overview" && onOverview) {

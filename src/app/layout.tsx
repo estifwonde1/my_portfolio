@@ -27,6 +27,9 @@ const pageTitle = `${portfolioData.identity.name} — Latent Atelier & Systems`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  alternates: {
+    canonical: siteUrl,
+  },
   title: pageTitle,
   description: portfolioData.identity.subheadline,
   keywords: [

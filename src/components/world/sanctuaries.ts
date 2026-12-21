@@ -32,6 +32,7 @@ export interface SanctuariesBuildResult {
   animators: LandmarkAnimator[];
   worldAnchors: Record<LandmarkId, THREE.Vector3>;
   lights: { light: THREE.PointLight; basePos: THREE.Vector3; maxDist: number }[];
+  setPixelRatio: (dpr: number) => void;
 }
 
 function clamp(v: number, min: number, max: number) {
@@ -46,6 +47,7 @@ export function buildSanctuaries(
   pixelRatio = 1
 ): SanctuariesBuildResult {
   const animators: LandmarkAnimator[] = [];
+  const pixelRatioMaterials: THREE.ShaderMaterial[] = [];
   const lights: {
     light: THREE.PointLight;
     basePos: THREE.Vector3;
@@ -186,6 +188,7 @@ export function buildSanctuaries(
     swarmGeo.setAttribute("position", new THREE.BufferAttribute(swarmBase, 3));
     swarmGeo.setAttribute("aNoisePos", new THREE.BufferAttribute(swarmNoise, 3));
     const swarmMat = createDenoiseSwarmMaterial(0xf6c98e, 22.0, pixelRatio);
+    pixelRatioMaterials.push(swarmMat);
     const swarmPoints = new THREE.Points(swarmGeo, swarmMat);
     swarmPoints.position.y = 4.6;
     group.add(swarmPoints);
@@ -844,5 +847,16 @@ export function buildSanctuaries(
     });
   }
 
-  return { animators, worldAnchors, lights };
+  return {
+    animators,
+    worldAnchors,
+    lights,
+    setPixelRatio: (nextDpr: number) => {
+      for (const mat of pixelRatioMaterials) {
+        if (mat.uniforms.uPixelRatio) {
+          mat.uniforms.uPixelRatio.value = nextDpr;
+        }
+      }
+    },
+  };
 }

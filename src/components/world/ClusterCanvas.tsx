@@ -54,6 +54,7 @@ export interface ClusterCanvasProps {
   worldRef: RefObject<ClusterWorldHandle | null>;
   entered: boolean;
   paused: boolean;
+  drawerOpen: boolean;
   reducedMotion: boolean;
   paletteId: WorldPaletteId;
   activeLandmarkId: LandmarkId | null;
@@ -95,6 +96,7 @@ export function ClusterCanvas({
   worldRef,
   entered,
   paused,
+  drawerOpen,
   reducedMotion,
   paletteId,
   activeLandmarkId,
@@ -150,6 +152,7 @@ export function ClusterCanvas({
   const stateRef = useRef({
     entered,
     paused,
+    drawerOpen,
     reducedMotion,
     paletteId,
     paletteTransition: 0,
@@ -165,6 +168,7 @@ export function ClusterCanvas({
     const prevPalette = stateRef.current.paletteId;
     stateRef.current.entered = entered;
     stateRef.current.paused = paused;
+    stateRef.current.drawerOpen = drawerOpen;
     stateRef.current.reducedMotion = reducedMotion;
     stateRef.current.paletteId = paletteId;
     stateRef.current.activeLandmarkId = activeLandmarkId;
@@ -182,6 +186,7 @@ export function ClusterCanvas({
   }, [
     entered,
     paused,
+    drawerOpen,
     reducedMotion,
     paletteId,
     activeLandmarkId,
@@ -738,6 +743,7 @@ export function ClusterCanvas({
       animators: landmarkAnimators,
       worldAnchors: landmarkWorldAnchors,
       lights: sanctuaryLights,
+      setPixelRatio: setSanctuariesPixelRatio,
     } = buildSanctuaries(
       scene,
       timeShaderMaterials,
@@ -848,6 +854,7 @@ export function ClusterCanvas({
           ) {
             dragged = true;
             navRef.current.isAutopilot = false;
+            renderer.domElement.style.cursor = "grabbing";
             callbacksRef.current.onUserSteer?.();
           }
 
@@ -895,6 +902,7 @@ export function ClusterCanvas({
       const wasPrimary = e.pointerId === primaryPointerId;
       if (wasPrimary) {
         primaryPointerId = null;
+        renderer.domElement.style.cursor = "grab";
       }
 
       if (!wasPrimary || dragged || !stateRef.current.entered || stateRef.current.paused) {
@@ -946,6 +954,7 @@ export function ClusterCanvas({
       activePointers.delete(e.pointerId);
       if (e.pointerId === primaryPointerId) {
         primaryPointerId = null;
+        renderer.domElement.style.cursor = "grab";
       }
       if (activePointers.size < 2) {
         lastPinchDist = 0;
@@ -974,7 +983,13 @@ export function ClusterCanvas({
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!stateRef.current.entered || stateRef.current.paused) return;
+      if (
+        !stateRef.current.entered ||
+        stateRef.current.paused ||
+        stateRef.current.drawerOpen
+      ) {
+        return;
+      }
       if (isTypingTarget(e.target)) return;
       const key = e.key.toLowerCase();
 
@@ -1045,6 +1060,11 @@ export function ClusterCanvas({
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
       if (w <= 0 || h <= 0) return;
+      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+      renderer.setPixelRatio(nextDpr);
+      composer.setPixelRatio(nextDpr);
+      moteMat.uniforms.uPixelRatio.value = nextDpr;
+      setSanctuariesPixelRatio(nextDpr);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
@@ -1230,6 +1250,9 @@ export function ClusterCanvas({
         nav.camPos.copy(camera.position);
         nav.lookTarget.set(0, 4.2, -16);
       } else {
+        if (stateRef.current.drawerOpen && nav.keys.size > 0) {
+          nav.keys.clear();
+        }
         const keys = nav.keys;
         const forwardInput =
           (keys.has("w") || keys.has("arrowup") ? 1 : 0) -

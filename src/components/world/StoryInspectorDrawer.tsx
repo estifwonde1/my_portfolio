@@ -16,13 +16,18 @@ interface StoryInspectorDrawerProps {
   landmarkId: LandmarkId | null;
   focusedProjectId: string | null;
   shardId: string | null;
+  journalOpen: boolean;
   discoveredLandmarks: LandmarkId[];
   discoveredShards: string[];
   paletteId: WorldPaletteId;
   onClose: () => void;
   onNavigateChapter: (id: LandmarkId) => void;
+  onSelectShard: (id: string) => void;
+  onFlyToShard: (id: string) => void;
+  onOpenJournal: () => void;
   onSelectProject: (projectId: string) => void;
   onSetPalette: (palette: WorldPaletteId) => void;
+  onResetProgress: () => void;
   onOverview: () => void;
 }
 
@@ -36,15 +41,21 @@ export function StoryInspectorDrawer({
   landmarkId,
   focusedProjectId,
   shardId,
+  journalOpen,
   discoveredLandmarks,
   discoveredShards,
   paletteId,
   onClose,
   onNavigateChapter,
+  onSelectShard,
+  onFlyToShard,
+  onOpenJournal,
   onSelectProject,
   onSetPalette,
+  onResetProgress,
   onOverview,
 }: StoryInspectorDrawerProps) {
+  const drawerRef = useRef<HTMLElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const bodyScrollRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -73,8 +84,9 @@ export function StoryInspectorDrawer({
   >("idle");
   const [contactResponse, setContactResponse] = useState<string | null>(null);
   const [activeStackTab, setActiveStackTab] = useState<string>("all");
+  const [confirmReset, setConfirmReset] = useState(false);
 
-  const isOpen = landmarkId !== null || shardId !== null;
+  const isOpen = landmarkId !== null || shardId !== null || journalOpen;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -85,7 +97,33 @@ export function StoryInspectorDrawer({
     closeBtnRef.current?.focus();
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCloseRef.current();
+      if (e.key === "Escape") {
+        onCloseRef.current();
+        return;
+      }
+      if (e.key === "Tab" && drawerRef.current) {
+        const focusables = drawerRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (
+            document.activeElement === first ||
+            !drawerRef.current.contains(document.activeElement)
+          ) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (
+          document.activeElement === last ||
+          !drawerRef.current.contains(document.activeElement)
+        ) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -98,7 +136,7 @@ export function StoryInspectorDrawer({
     if (bodyScrollRef.current) {
       bodyScrollRef.current.scrollTop = 0;
     }
-  }, [landmarkId, shardId]);
+  }, [landmarkId, shardId, journalOpen]);
 
   const landmark = landmarkId
     ? WORLD_LANDMARKS.find((l) => l.id === landmarkId) ?? null
@@ -107,7 +145,7 @@ export function StoryInspectorDrawer({
     ? MEMORY_SHARDS.find((s) => s.id === shardId) ?? null
     : null;
 
-  if (!landmark && !shard) return null;
+  if (!landmark && !shard && !journalOpen) return null;
 
   const pal = WORLD_PALETTES[paletteId];
   const isLight = pal.uiTheme === "light";
@@ -224,9 +262,16 @@ export function StoryInspectorDrawer({
 
   return (
     <aside
+      ref={drawerRef}
       role="dialog"
       aria-modal="true"
-      aria-label={landmark ? landmark.title : shard?.title ?? "Inspector"}
+      aria-label={
+        landmark
+          ? landmark.title
+          : shard
+            ? shard.title
+            : "Latent Field Journal"
+      }
       className={`pointer-events-auto fixed bottom-3 right-3 top-16 z-40 flex w-[calc(100vw-1.5rem)] max-w-[510px] flex-col overflow-hidden rounded-3xl border backdrop-blur-2xl sm:bottom-4 sm:right-4 sm:top-20 ${drawerShell}`}
     >
       {/* Top Header */}
@@ -255,32 +300,48 @@ export function StoryInspectorDrawer({
                 {landmark.title}
               </h2>
             </>
+          ) : shard ? (
+            <>
+              <div
+                className={`flex items-center gap-2 font-mono text-[10px] tracking-[0.16em] ${mutedText}`}
+              >
+                <span
+                  className="inline-block h-2 w-2 rounded-full"
+                  style={{ backgroundColor: shard.color }}
+                />
+                <span>
+                  {shard.code} {"//"} {shard.region.toUpperCase()}
+                </span>
+              </div>
+              <h2 className="font-editorial mt-1 text-2xl font-medium tracking-wide">
+                {shard.title}
+              </h2>
+            </>
           ) : (
-            shard && (
-              <>
-                <div
-                  className={`flex items-center gap-2 font-mono text-[10px] tracking-[0.16em] ${mutedText}`}
-                >
-                  <span
-                    className="inline-block h-2 w-2 rounded-full"
-                    style={{ backgroundColor: shard.color }}
-                  />
-                  <span>
-                    {shard.code} {"//"} {shard.region.toUpperCase()}
-                  </span>
-                </div>
-                <h2 className="font-editorial mt-1 text-2xl font-medium tracking-wide">
-                  {shard.title}
-                </h2>
-              </>
-            )
+            <>
+              <div
+                className={`flex items-center gap-2 font-mono text-[10px] tracking-[0.16em] ${mutedText}`}
+              >
+                <span
+                  className="inline-block h-2 w-2 rounded-full"
+                  style={{ backgroundColor: pal.uiAccent }}
+                />
+                <span>CODEX // SANCTUARIES &amp; LATENT ECHOES</span>
+              </div>
+              <h2 className="font-editorial mt-1 text-2xl font-medium tracking-wide">
+                Field Journal
+              </h2>
+            </>
           )}
         </div>
 
         <button
           ref={closeBtnRef}
           type="button"
-          onClick={onClose}
+          onClick={() => {
+            setConfirmReset(false);
+            onClose();
+          }}
           aria-label="Close inspector and return to free roam"
           className={`rounded-full border px-3 py-1 font-mono text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
             isLight
@@ -294,6 +355,263 @@ export function StoryInspectorDrawer({
 
       {/* Scrollable Body */}
       <div ref={bodyScrollRef} className="flex-1 overflow-y-auto px-6 py-5">
+        {/* FIELD JOURNAL / CODEX VIEW */}
+        {journalOpen && !landmark && !shard && (
+          <div className="space-y-5">
+            {/* Progress summary */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className={`rounded-2xl border p-3.5 ${cardSurface}`}>
+                <div className={`font-mono text-[10px] tracking-wider ${mutedText}`}>
+                  SANCTUARIES AWAKENED
+                </div>
+                <div className="mt-1 font-mono text-lg font-semibold">
+                  <span style={{ color: pal.uiAccent }}>
+                    {discoveredLandmarks.length}
+                  </span>
+                  <span className={`text-sm ${mutedText}`}>
+                    {" "}
+                    / {WORLD_LANDMARKS.length}
+                  </span>
+                </div>
+              </div>
+              <div className={`rounded-2xl border p-3.5 ${cardSurface}`}>
+                <div className={`font-mono text-[10px] tracking-wider ${mutedText}`}>
+                  LATENT ECHOES RECOVERED
+                </div>
+                <div className="mt-1 font-mono text-lg font-semibold">
+                  <span style={{ color: pal.uiAccentSecondary }}>
+                    {discoveredShards.length}
+                  </span>
+                  <span className={`text-sm ${mutedText}`}>
+                    {" "}
+                    / {MEMORY_SHARDS.length}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Six Sanctuaries Atlas */}
+            <div className={`rounded-2xl border p-4 ${cardSurface}`}>
+              <div
+                className="font-mono text-[10px] tracking-[0.14em]"
+                style={{ color: pal.uiAccent }}
+              >
+                01 // SANCTUARIES ATLAS (KEYS 1–6)
+              </div>
+              <div className="mt-3 space-y-2">
+                {WORLD_LANDMARKS.map((lm) => {
+                  const visited = discoveredLandmarks.includes(lm.id);
+                  return (
+                    <button
+                      key={lm.id}
+                      type="button"
+                      onClick={() => onNavigateChapter(lm.id)}
+                      className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${insetSurface} ${
+                        isLight
+                          ? "hover:border-[#2048d5]"
+                          : "hover:border-[#e4b269]/60"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 font-mono text-[10px]">
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-full"
+                            style={{
+                              backgroundColor: lm.color,
+                              opacity: visited ? 1 : 0.4,
+                            }}
+                          />
+                          <span className={mutedText}>{lm.chapter}</span>
+                          {visited && (
+                            <span style={{ color: lm.color }}>✦</span>
+                          )}
+                        </div>
+                        <div className="font-editorial mt-0.5 truncate text-lg font-medium">
+                          {lm.title}
+                        </div>
+                      </div>
+                      <span
+                        className="shrink-0 font-mono text-[10px]"
+                        style={{ color: pal.uiAccent }}
+                      >
+                        Glide →
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Eight Latent Echoes Codex */}
+            <div className={`rounded-2xl border p-4 ${cardSurface}`}>
+              <div
+                className="font-mono text-[10px] tracking-[0.14em]"
+                style={{ color: pal.uiAccentSecondary }}
+              >
+                02 // HIDDEN LATENT ECHOES
+              </div>
+              <p className={`mt-1 text-xs leading-relaxed ${mutedText}`}>
+                Eight fragments drift across the outer dunes and abyss. Press{" "}
+                <strong className="text-current">[F]</strong> in flight to pulse
+                a resonance wave.
+              </p>
+
+              <div className="mt-3 space-y-2">
+                {MEMORY_SHARDS.map((item) => {
+                  const found = discoveredShards.includes(item.id);
+                  return (
+                    <div
+                      key={item.id}
+                      className={`rounded-xl border px-3.5 py-3 ${insetSurface}`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 font-mono text-[10px]">
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-full"
+                            style={{
+                              backgroundColor: found ? item.color : "#8a7b70",
+                              opacity: found ? 1 : 0.45,
+                            }}
+                          />
+                          <span className={mutedText}>
+                            {item.code} · {item.region}
+                          </span>
+                        </div>
+
+                        {found ? (
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => onSelectShard(item.id)}
+                              className="font-mono text-[10px] hover:underline"
+                              style={{ color: pal.uiAccent }}
+                            >
+                              Read
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onFlyToShard(item.id);
+                                onSelectShard(item.id);
+                              }}
+                              className={`font-mono text-[10px] hover:underline ${mutedText}`}
+                            >
+                              Fly →
+                            </button>
+                          </div>
+                        ) : (
+                          <span className={`font-mono text-[10px] ${mutedText}`}>
+                            uncharted
+                          </span>
+                        )}
+                      </div>
+
+                      {found ? (
+                        <div className="font-editorial mt-1 text-base font-medium">
+                          {item.title}
+                        </div>
+                      ) : (
+                        <p className={`mt-1 font-editorial text-sm italic ${mutedText}`}>
+                          &ldquo;{item.hint}&rdquo;
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Atmosphere Palettes */}
+            <div className={`rounded-2xl border p-4 ${cardSurface}`}>
+              <div
+                className="font-mono text-[10px] tracking-[0.14em]"
+                style={{ color: pal.uiAccent }}
+              >
+                03 // ATMOSPHERE PALETTE
+              </div>
+              <div className="mt-3 grid gap-2">
+                {(
+                  ["terracotta", "alabaster", "indigo"] as WorldPaletteId[]
+                ).map((p) => {
+                  const cfg = WORLD_PALETTES[p];
+                  const active = paletteId === p;
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => onSetPalette(p)}
+                      className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${insetSurface}`}
+                      style={
+                        active
+                          ? {
+                              borderColor: pal.uiAccent,
+                              backgroundColor: `${pal.uiAccent}16`,
+                            }
+                          : undefined
+                      }
+                    >
+                      <div className="min-w-0">
+                        <div className="font-mono text-xs font-semibold">
+                          {cfg.name}
+                        </div>
+                        <div className={`mt-0.5 text-[11px] ${mutedText}`}>
+                          {cfg.subtitle}
+                        </div>
+                      </div>
+                      <span
+                        className="h-3.5 w-3.5 shrink-0 rounded-full border border-white/25"
+                        style={{ backgroundColor: cfg.uiAccent }}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Reset journey progress */}
+            {(discoveredLandmarks.length > 0 || discoveredShards.length > 0) && (
+              <div
+                className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 font-mono text-[11px] ${cardSurface}`}
+              >
+                <span className={mutedText}>
+                  {confirmReset
+                    ? "Clear all discovered sanctuaries & echoes?"
+                    : "Replay exploration from scratch"}
+                </span>
+                {confirmReset ? (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onResetProgress();
+                        setConfirmReset(false);
+                      }}
+                      className="rounded-full bg-[#e85a3c] px-3 py-1 text-[10px] font-semibold text-[#130d10]"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmReset(false)}
+                      className={`text-[10px] ${mutedText}`}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset(true)}
+                    className={`rounded-full border px-3 py-1 text-[10px] transition-colors ${insetSurface} hover:border-[#e85a3c]`}
+                  >
+                    Reset Journey
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* MEMORY SHARD / LATENT ANOMALY VIEW */}
         {shard && (
           <div className="space-y-5">
@@ -833,6 +1151,7 @@ export function StoryInspectorDrawer({
               theme={isLight ? "light" : "dark"}
               onWarpLandmark={(dest) => onNavigateChapter(dest)}
               onOverview={onOverview}
+              onOpenJournal={onOpenJournal}
               worldStats={{
                 landmarksFound: discoveredLandmarks.length,
                 totalLandmarks: WORLD_LANDMARKS.length,
@@ -870,6 +1189,7 @@ export function StoryInspectorDrawer({
                 <button
                   type="button"
                   onClick={handleCopyEmail}
+                  aria-live="polite"
                   className={`shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[10px] ${cardSurface}`}
                 >
                   {copiedEmail ? "copied ✓" : "copy"}
@@ -931,7 +1251,10 @@ export function StoryInspectorDrawer({
                   value={contactName}
                   onChange={(e) => {
                     setContactName(e.target.value);
-                    if (contactStatus === "error") setContactResponse(null);
+                    if (contactStatus === "error" || contactStatus === "sent") {
+                      setContactStatus("idle");
+                      setContactResponse(null);
+                    }
                   }}
                   placeholder="Your name"
                   className={`mt-1 w-full rounded-xl border px-3 py-2 font-mono text-xs focus:outline-none ${insetSurface}`}
@@ -953,7 +1276,10 @@ export function StoryInspectorDrawer({
                   value={contactEmail}
                   onChange={(e) => {
                     setContactEmail(e.target.value);
-                    if (contactStatus === "error") setContactResponse(null);
+                    if (contactStatus === "error" || contactStatus === "sent") {
+                      setContactStatus("idle");
+                      setContactResponse(null);
+                    }
                   }}
                   placeholder="you@domain.com"
                   className={`mt-1 w-full rounded-xl border px-3 py-2 font-mono text-xs focus:outline-none ${insetSurface}`}
@@ -975,7 +1301,10 @@ export function StoryInspectorDrawer({
                   value={contactMessage}
                   onChange={(e) => {
                     setContactMessage(e.target.value);
-                    if (contactStatus === "error") setContactResponse(null);
+                    if (contactStatus === "error" || contactStatus === "sent") {
+                      setContactStatus("idle");
+                      setContactResponse(null);
+                    }
                   }}
                   placeholder="Tell me about the system, collaboration, or idea..."
                   className={`mt-1 w-full rounded-xl border px-3 py-2 font-mono text-xs focus:outline-none ${insetSurface}`}
@@ -995,6 +1324,8 @@ export function StoryInspectorDrawer({
 
               {contactResponse && (
                 <pre
+                  role={contactStatus === "error" ? "alert" : "status"}
+                  aria-live="polite"
                   className={`mt-2 whitespace-pre-wrap break-words rounded-xl border p-3 font-mono text-[11px] ${
                     contactStatus === "sent"
                       ? "border-[#67b7a4]/40 bg-[#67b7a4]/12 text-[#67b7a4]"
@@ -1008,6 +1339,36 @@ export function StoryInspectorDrawer({
           </div>
         )}
       </div>
+
+      {/* Bottom Footer for Shard View */}
+      {shard && !landmark && (
+        <div
+          className={`flex items-center justify-between gap-2 border-t px-5 py-3 font-mono text-[11px] ${
+            isLight
+              ? "border-[#161314]/10 bg-[#efe8dc]/90"
+              : "border-[#f4ede2]/10 bg-[#191115]/95"
+          }`}
+        >
+          <button
+            type="button"
+            onClick={onOpenJournal}
+            className={`rounded-full border px-3 py-1 transition-colors ${cardSurface}`}
+          >
+            ← Field Journal
+          </button>
+          <span className={`text-[10px] ${mutedText}`}>
+            {discoveredShards.length} / {MEMORY_SHARDS.length} echoes
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            className={`rounded-full px-3.5 py-1 font-semibold transition-opacity hover:opacity-90 ${accentBtnText}`}
+            style={{ backgroundColor: pal.uiAccent }}
+          >
+            Free Roam
+          </button>
+        </div>
+      )}
 
       {/* Bottom Chapter Stepper Footer */}
       {landmark && (
