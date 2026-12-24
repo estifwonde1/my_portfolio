@@ -612,7 +612,10 @@ export function ClusterCanvas({
       color: initialPal.pulseColor,
       transparent: true,
       opacity: 0,
-      blending: THREE.AdditiveBlending,
+      blending:
+        initialPal.uiTheme === "light"
+          ? THREE.NormalBlending
+          : THREE.AdditiveBlending,
       depthWrite: false,
     });
     const guideLine = new THREE.Line(guideGeo, guideMat);
@@ -695,10 +698,13 @@ export function ClusterCanvas({
       transparent: true,
       side: THREE.DoubleSide,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending:
+        initialPal.uiTheme === "light"
+          ? THREE.NormalBlending
+          : THREE.AdditiveBlending,
       uniforms: {
-        uColorHead: { value: new THREE.Color(0xf6c98e) },
-        uColorTail: { value: new THREE.Color(0xe85a3c) },
+        uColorHead: { value: new THREE.Color(initialPal.pulseColor) },
+        uColorTail: { value: new THREE.Color(initialPal.denoiseAccent) },
         uOpacity: { value: 0.65 },
       },
       vertexShader: /* glsl */ `
@@ -1236,6 +1242,20 @@ export function ClusterCanvas({
           step
         );
         guideMat.color.lerp(cPulse, step);
+        trailMat.uniforms.uColorHead.value.lerp(cPulse, step);
+        trailMat.uniforms.uColorTail.value.lerp(cDenoise, step);
+        const nextBlending =
+          pal.uiTheme === "light"
+            ? THREE.NormalBlending
+            : THREE.AdditiveBlending;
+        if (guideMat.blending !== nextBlending) {
+          guideMat.blending = nextBlending;
+          guideMat.needsUpdate = true;
+        }
+        if (trailMat.blending !== nextBlending) {
+          trailMat.blending = nextBlending;
+          trailMat.needsUpdate = true;
+        }
       }
 
       // 3. Camera & Free-Roam 3D Flight
@@ -1250,8 +1270,16 @@ export function ClusterCanvas({
         nav.camPos.copy(camera.position);
         nav.lookTarget.set(0, 4.2, -16);
       } else {
-        if (stateRef.current.drawerOpen && nav.keys.size > 0) {
-          nav.keys.clear();
+        if (stateRef.current.drawerOpen) {
+          if (nav.keys.size > 0) {
+            nav.keys.clear();
+          }
+          if (activePointers.size > 0) {
+            activePointers.clear();
+            primaryPointerId = null;
+            lastPinchDist = 0;
+            renderer.domElement.style.cursor = "grab";
+          }
         }
         const keys = nav.keys;
         const forwardInput =

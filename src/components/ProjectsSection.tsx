@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   portfolioData,
   type ProjectCategory,
@@ -25,6 +25,37 @@ export function ProjectsSection() {
   const [expandedId, setExpandedId] = useState<string | null>(
     portfolioData.projects[0]?.id ?? null
   );
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  const selectFilter = (nextFilter: ProjectCategory) => {
+    setActiveFilter(nextFilter);
+    const nextList =
+      nextFilter === "all"
+        ? portfolioData.projects
+        : portfolioData.projects.filter((project) =>
+            project.categories.includes(nextFilter)
+          );
+    if (expandedId && !nextList.some((project) => project.id === expandedId)) {
+      setExpandedId(nextList[0]?.id ?? null);
+    }
+  };
+
+  const handleTabKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    idx: number
+  ) => {
+    let nextIdx: number | null = null;
+    if (e.key === "ArrowRight") nextIdx = (idx + 1) % FILTER_TABS.length;
+    else if (e.key === "ArrowLeft")
+      nextIdx = (idx - 1 + FILTER_TABS.length) % FILTER_TABS.length;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = FILTER_TABS.length - 1;
+    if (nextIdx === null) return;
+    e.preventDefault();
+    const targetTab = FILTER_TABS[nextIdx];
+    selectFilter(targetTab.id);
+    tabRefs.current[targetTab.id]?.focus();
+  };
 
   const filteredProjects =
     activeFilter === "all"
@@ -59,30 +90,22 @@ export function ProjectsSection() {
             aria-label="Filter projects by category"
             className="flex flex-wrap gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1"
           >
-            {FILTER_TABS.map((tab) => {
+            {FILTER_TABS.map((tab, idx) => {
               const active = activeFilter === tab.id;
               return (
                 <button
                   key={tab.id}
+                  id={`projects-tab-${tab.id}`}
+                  ref={(el) => {
+                    tabRefs.current[tab.id] = el;
+                  }}
                   type="button"
                   role="tab"
+                  tabIndex={active ? 0 : -1}
                   aria-selected={active}
-                  onClick={() => {
-                    const nextFilter = tab.id;
-                    setActiveFilter(nextFilter);
-                    const nextList =
-                      nextFilter === "all"
-                        ? portfolioData.projects
-                        : portfolioData.projects.filter((project) =>
-                            project.categories.includes(nextFilter)
-                          );
-                    if (
-                      expandedId &&
-                      !nextList.some((project) => project.id === expandedId)
-                    ) {
-                      setExpandedId(nextList[0]?.id ?? null);
-                    }
-                  }}
+                  aria-controls="projects-tabpanel"
+                  onClick={() => selectFilter(tab.id)}
+                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
                   className={`rounded-full px-3 py-1.5 font-mono text-[11px] transition-colors ${
                     active
                       ? "bg-[#e85a3c]/20 text-[#f6c98e]"
@@ -96,7 +119,12 @@ export function ProjectsSection() {
           </div>
         </div>
 
-        <div className="mt-10 grid gap-6 lg:grid-cols-2">
+        <div
+          id="projects-tabpanel"
+          role="tabpanel"
+          aria-labelledby={`projects-tab-${activeFilter}`}
+          className="mt-10 grid gap-6 lg:grid-cols-2"
+        >
           {filteredProjects.map((project) => {
             const isExpanded = expandedId === project.id;
 

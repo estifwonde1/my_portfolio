@@ -95,6 +95,7 @@ export function ClusterExperience() {
   });
 
   const toastTimeoutRef = useRef<number | null>(null);
+  const pendingZoneRef = useRef<LandmarkId | null>(null);
 
   const pal = WORLD_PALETTES[paletteId];
   const isLight = pal.uiTheme === "light";
@@ -135,11 +136,21 @@ export function ClusterExperience() {
 
       setReducedMotion(mq.matches);
       const params = new URLSearchParams(window.location.search);
+      const zoneParam = params.get("zone");
       if (params.get("mode") === "reader") {
         setViewMode("reader");
         setWorldMounted(false);
       } else {
         setWorldMounted(true);
+        if (zoneParam && VALID_LANDMARKS.has(zoneParam)) {
+          const zoneId = zoneParam as LandmarkId;
+          pendingZoneRef.current = zoneId;
+          setEntered(true);
+          setActiveLandmarkId(zoneId);
+          setDiscoveredLandmarks((prev) =>
+            prev.includes(zoneId) ? prev : [...prev, zoneId]
+          );
+        }
       }
       setHydrated(true);
     });
@@ -165,6 +176,25 @@ export function ClusterExperience() {
     }
   }, [hydrated, paletteId, discoveredLandmarks, discoveredShards]);
 
+  // Fly to deep-linked ?zone=<landmarkId> once the dynamically loaded 3D handle mounts
+  useEffect(() => {
+    if (!hydrated || viewMode !== "world" || !pendingZoneRef.current) return;
+    const zoneId = pendingZoneRef.current;
+    let attempts = 0;
+    const timer = window.setInterval(() => {
+      attempts += 1;
+      if (worldRef.current) {
+        pendingZoneRef.current = null;
+        worldRef.current.flyToLandmark(zoneId);
+        window.clearInterval(timer);
+      } else if (attempts >= 40) {
+        pendingZoneRef.current = null;
+        window.clearInterval(timer);
+      }
+    }, 80);
+    return () => window.clearInterval(timer);
+  }, [hydrated, viewMode]);
+
   const switchViewMode = useCallback((next: "world" | "reader") => {
     if (next === "world" && webglFailed) return;
 
@@ -183,6 +213,7 @@ export function ClusterExperience() {
       const url = new URL(window.location.href);
       if (next === "reader") {
         url.searchParams.set("mode", "reader");
+        url.searchParams.delete("zone");
       } else {
         url.searchParams.delete("mode");
       }

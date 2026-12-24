@@ -11,9 +11,13 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX_REQUESTS = 5;
 const RATE_MAX_BUCKETS = 2_000;
+const MAX_BODY_BYTES = 32_768;
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 
-function checkRateLimit(key: string): boolean {
+function checkRateLimit(key: string): {
+  allowed: boolean;
+  retryAfterSeconds: number;
+} {
   const now = Date.now();
   if (rateBuckets.size >= RATE_MAX_BUCKETS) {
     for (const [bucketKey, bucket] of rateBuckets) {
@@ -31,13 +35,17 @@ function checkRateLimit(key: string): boolean {
   const entry = rateBuckets.get(key);
   if (!entry || now > entry.resetAt) {
     rateBuckets.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
-    return true;
+    return { allowed: true, retryAfterSeconds: 0 };
   }
   if (entry.count >= RATE_MAX_REQUESTS) {
-    return false;
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((entry.resetAt - now) / 1000)
+    );
+    return { allowed: false, retryAfterSeconds };
   }
   entry.count += 1;
-  return true;
+  return { allowed: true, retryAfterSeconds: 0 };
 }
 
 export async function POST(request: Request) {
@@ -46,7 +54,8 @@ export async function POST(request: Request) {
   const clientIp =
     forwarded?.split(",")[0]?.trim() || realIp?.trim() || "local";
 
-  if (!checkRateLimit(clientIp)) {
+  const rateLimit = checkRateLimit(clientIp);
+  if (!rateLimit.allowed) {
     return NextResponse.json(
       {
         status: 429,
@@ -54,13 +63,34 @@ export async function POST(request: Request) {
         error: "RATE_LIMITED",
         message: "Too many messages sent. Please wait a minute and try again.",
       },
-      { status: 429 }
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(rateLimit.retryAfterSeconds),
+        },
+      }
     );
   }
 
-  let body: ContactPayload;
+  const contentLengthHeader = request.headers.get("content-length");
+  if (contentLengthHeader) {
+    const declaredLength = Number(contentLengthHeader);
+    if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
+      return NextResponse.json(
+        {
+          status: 413,
+          ok: false,
+          error: "PAYLOAD_TOO_LARGE",
+          message: "Request body exceeds the maximum allowed size.",
+        },
+        { status: 413 }
+      );
+    }
+  }
+
+  let rawBody: unknown;
   try {
-    body = (await request.json()) as ContactPayload;
+    rawBody = await request.json();
   } catch {
     return NextResponse.json(
       {
@@ -72,6 +102,20 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
+
+  if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+    return NextResponse.json(
+      {
+        status: 400,
+        ok: false,
+        error: "INVALID_JSON",
+        message: "Request body must be a JSON object.",
+      },
+      { status: 400 }
+    );
+  }
+
+  const body = rawBody as ContactPayload;
 
   // Silently accept honeypot triggers so bots don't retry
   if (typeof body.website === "string" && body.website.trim().length > 0) {
