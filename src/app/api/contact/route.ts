@@ -88,9 +88,36 @@ export async function POST(request: Request) {
     }
   }
 
+  let rawText: string;
+  try {
+    rawText = await request.text();
+  } catch {
+    return NextResponse.json(
+      {
+        status: 400,
+        ok: false,
+        error: "INVALID_BODY",
+        message: "Could not read request body.",
+      },
+      { status: 400 }
+    );
+  }
+
+  if (Buffer.byteLength(rawText, "utf8") > MAX_BODY_BYTES) {
+    return NextResponse.json(
+      {
+        status: 413,
+        ok: false,
+        error: "PAYLOAD_TOO_LARGE",
+        message: "Request body exceeds the maximum allowed size.",
+      },
+      { status: 413 }
+    );
+  }
+
   let rawBody: unknown;
   try {
-    rawBody = await request.json();
+    rawBody = JSON.parse(rawText);
   } catch {
     return NextResponse.json(
       {

@@ -195,6 +195,24 @@ export function ClusterExperience() {
     return () => window.clearInterval(timer);
   }, [hydrated, viewMode]);
 
+  // Keep ?zone=<landmarkId> synced in world mode so sanctuary views are shareable and refresh-safe
+  useEffect(() => {
+    if (!hydrated || viewMode !== "world") return;
+    try {
+      const url = new URL(window.location.href);
+      if (activeLandmarkId) {
+        url.searchParams.set("zone", activeLandmarkId);
+      } else {
+        url.searchParams.delete("zone");
+      }
+      if (url.toString() !== window.location.href) {
+        window.history.replaceState({}, "", url.toString());
+      }
+    } catch {
+      // ignore history errors
+    }
+  }, [hydrated, viewMode, activeLandmarkId]);
+
   const switchViewMode = useCallback((next: "world" | "reader") => {
     if (next === "world" && webglFailed) return;
 

@@ -17,6 +17,7 @@ interface NavbarProps {
 
 export function Navbar({ onReturnToWorld }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>("about");
   const { name, handle } = portfolioData.identity;
 
   useEffect(() => {
@@ -27,6 +28,45 @@ export function Navbar({ onReturnToWorld }: NavbarProps) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [mobileOpen]);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const elements = navItems
+      .map((item) => document.getElementById(item.id))
+      .filter((el): el is HTMLElement => el !== null);
+    if (elements.length === 0) return;
+
+    const visibleRatios = new Map<string, number>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          visibleRatios.set(
+            entry.target.id,
+            entry.isIntersecting ? entry.intersectionRatio : 0
+          );
+        }
+        let bestId = "";
+        let bestRatio = 0;
+        for (const item of navItems) {
+          const ratio = visibleRatios.get(item.id) ?? 0;
+          if (ratio > bestRatio) {
+            bestRatio = ratio;
+            bestId = item.id;
+          }
+        }
+        if (bestId) {
+          setActiveSection(bestId);
+        }
+      },
+      {
+        rootMargin: "-20% 0px -55% 0px",
+        threshold: [0, 0.15, 0.35, 0.6],
+      }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--border-subtle)] bg-[#110d0f]/90 backdrop-blur-md">
@@ -47,16 +87,30 @@ export function Navbar({ onReturnToWorld }: NavbarProps) {
 
         {/* Desktop section nav */}
         <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
-          {navItems.map((item) => (
-            <a
-              key={item.id}
-              href={`#${item.id}`}
-              className="rounded-md px-3 py-1.5 font-mono text-xs text-[#b2a395] transition-colors hover:bg-[#22191d] hover:text-[#f6c98e]"
-            >
-              <span className="text-[#e85a3c]/80">{item.index}:</span>
-              {item.label}
-            </a>
-          ))}
+          {navItems.map((item) => {
+            const isActive = activeSection === item.id;
+            return (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                aria-current={isActive ? "location" : undefined}
+                className={`rounded-md px-3 py-1.5 font-mono text-xs transition-colors ${
+                  isActive
+                    ? "bg-[#22191d] text-[#f6c98e]"
+                    : "text-[#b2a395] hover:bg-[#22191d] hover:text-[#f6c98e]"
+                }`}
+              >
+                <span
+                  className={
+                    isActive ? "text-[#e85a3c]" : "text-[#e85a3c]/80"
+                  }
+                >
+                  {item.index}:
+                </span>
+                {item.label}
+              </a>
+            );
+          })}
         </nav>
 
         {/* Return to 3D World + mobile menu */}
@@ -87,17 +141,25 @@ export function Navbar({ onReturnToWorld }: NavbarProps) {
       {mobileOpen && (
         <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 md:hidden">
           <nav className="flex flex-col gap-1" aria-label="Mobile">
-            {navItems.map((item) => (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                onClick={() => setMobileOpen(false)}
-                className="rounded-md px-3 py-2 font-mono text-xs text-[#d5c6b8] hover:bg-[#22191d] hover:text-[#f6c98e]"
-              >
-                <span className="text-[#e85a3c]">$ cd /{item.label}</span>
-                <span className="ml-2 text-[#9a8b7e]">#{item.index}</span>
-              </a>
-            ))}
+            {navItems.map((item) => {
+              const isActive = activeSection === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  aria-current={isActive ? "location" : undefined}
+                  onClick={() => setMobileOpen(false)}
+                  className={`rounded-md px-3 py-2 font-mono text-xs ${
+                    isActive
+                      ? "bg-[#22191d] text-[#f6c98e]"
+                      : "text-[#d5c6b8] hover:bg-[#22191d] hover:text-[#f6c98e]"
+                  }`}
+                >
+                  <span className="text-[#e85a3c]">$ cd /{item.label}</span>
+                  <span className="ml-2 text-[#9a8b7e]">#{item.index}</span>
+                </a>
+              );
+            })}
           </nav>
         </div>
       )}

@@ -996,6 +996,7 @@ export function ClusterCanvas({
       ) {
         return;
       }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (isTypingTarget(e.target)) return;
       const key = e.key.toLowerCase();
 

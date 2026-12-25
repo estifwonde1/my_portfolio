@@ -60,6 +60,7 @@ export function StoryInspectorDrawer({
   const bodyScrollRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const copyTimerRef = useRef<number | null>(null);
+  const copyLinkTimerRef = useRef<number | null>(null);
   const onCloseRef = useRef(onClose);
 
   useEffect(() => {
@@ -71,10 +72,14 @@ export function StoryInspectorDrawer({
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
       }
+      if (copyLinkTimerRef.current !== null) {
+        window.clearTimeout(copyLinkTimerRef.current);
+      }
     };
   }, []);
 
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [contactMessage, setContactMessage] = useState("");
@@ -98,6 +103,7 @@ export function StoryInspectorDrawer({
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        setConfirmReset(false);
         onCloseRef.current();
         return;
       }
@@ -176,6 +182,26 @@ export function StoryInspectorDrawer({
       }, 1800);
     } catch {
       setCopiedEmail(false);
+    }
+  };
+
+  const handleCopyZoneLink = async () => {
+    if (!landmark) return;
+    try {
+      const shareUrl = new URL(window.location.href);
+      shareUrl.searchParams.delete("mode");
+      shareUrl.searchParams.set("zone", landmark.id);
+      await navigator.clipboard.writeText(shareUrl.toString());
+      setCopiedLink(true);
+      if (copyLinkTimerRef.current !== null) {
+        window.clearTimeout(copyLinkTimerRef.current);
+      }
+      copyLinkTimerRef.current = window.setTimeout(() => {
+        copyLinkTimerRef.current = null;
+        setCopiedLink(false);
+      }, 1800);
+    } catch {
+      setCopiedLink(false);
     }
   };
 
@@ -335,22 +361,39 @@ export function StoryInspectorDrawer({
           )}
         </div>
 
-        <button
-          ref={closeBtnRef}
-          type="button"
-          onClick={() => {
-            setConfirmReset(false);
-            onClose();
-          }}
-          aria-label="Close inspector and return to free roam"
-          className={`rounded-full border px-3 py-1 font-mono text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
-            isLight
-              ? "border-[#161314]/15 hover:border-[#2048d5] focus-visible:outline-[#2048d5]"
-              : "border-[#f4ede2]/15 hover:border-[#e4b269] focus-visible:outline-[#e4b269]"
-          }`}
-        >
-          ×
-        </button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {landmark && (
+            <button
+              type="button"
+              onClick={handleCopyZoneLink}
+              aria-live="polite"
+              title="Copy direct link to this sanctuary"
+              className={`rounded-full border px-2.5 py-1 font-mono text-[10px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                isLight
+                  ? "border-[#161314]/15 text-[#5c5249] hover:border-[#2048d5] hover:text-[#161314] focus-visible:outline-[#2048d5]"
+                  : "border-[#f4ede2]/15 text-[#b2a395] hover:border-[#e4b269] hover:text-[#f4ede2] focus-visible:outline-[#e4b269]"
+              }`}
+            >
+              {copiedLink ? "copied ✓" : "link"}
+            </button>
+          )}
+          <button
+            ref={closeBtnRef}
+            type="button"
+            onClick={() => {
+              setConfirmReset(false);
+              onClose();
+            }}
+            aria-label="Close inspector and return to free roam"
+            className={`rounded-full border px-3 py-1 font-mono text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+              isLight
+                ? "border-[#161314]/15 hover:border-[#2048d5] focus-visible:outline-[#2048d5]"
+                : "border-[#f4ede2]/15 hover:border-[#e4b269] focus-visible:outline-[#e4b269]"
+            }`}
+          >
+            ×
+          </button>
+        </div>
       </div>
 
       {/* Scrollable Body */}
