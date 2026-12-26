@@ -141,6 +141,7 @@ export function ClusterExperience() {
         setViewMode("reader");
         setWorldMounted(false);
       } else {
+        setViewMode("world");
         setWorldMounted(true);
         if (zoneParam && VALID_LANDMARKS.has(zoneParam)) {
           const zoneId = zoneParam as LandmarkId;
@@ -587,11 +588,10 @@ export function ClusterExperience() {
                   isLight ? "text-[#161314]" : "text-[#f7f0e6]"
                 }`}
               >
-                Step inside the{" "}
+                From first idea to{" "}
                 <span className="italic" style={{ color: pal.uiAccent }}>
-                  Latent Drift
-                </span>{" "}
-                of {portfolioData.identity.name}.
+                  working system.
+                </span>
               </h1>
 
               <p
@@ -599,10 +599,8 @@ export function ClusterExperience() {
                   isLight ? "text-[#473e37]" : "text-[#cbbcae]"
                 }`}
               >
-                A vast, denoising terrain of generative systems, distributed
-                architecture, and uncharted wilderness. Soar between six
-                sanctuaries — or ignore every beacon and get genuinely lost past
-                the outer ridges.
+                Every project starts small. Follow a pawn across the board as an
+                idea is shaped, tested, and promoted into a production system.
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -612,7 +610,7 @@ export function ClusterExperience() {
                   className={`inline-flex items-center gap-2 rounded-full px-6 py-3 font-mono text-xs font-semibold tracking-wide transition-all hover:opacity-90 ${accentBtnText}`}
                   style={{ backgroundColor: pal.uiAccent }}
                 >
-                  <span>✦ Wander Freely</span>
+                  <span>✦ Watch the idea grow</span>
                 </button>
 
                 <button
@@ -624,7 +622,7 @@ export function ClusterExperience() {
                       : "border-[#e4b269]/45 bg-[#e4b269]/10 text-[#f6c98e] hover:bg-[#e4b269]/20"
                   }`}
                 >
-                  <span>◎ Drift &amp; Get Lost</span>
+                  <span>◎ Explore the board</span>
                 </button>
 
                 <button
@@ -1232,6 +1230,37 @@ export function ClusterExperience() {
           )}
 
           <main id="main-content" className="flex-1">
+            <section className="vision-hero relative isolate flex min-h-[88svh] items-center overflow-hidden border-b border-white/10 px-6 py-24 sm:px-10 lg:px-16">
+              <div className="vision-orbit" aria-hidden="true">
+                <div className="vision-form" />
+                <div className="vision-ring vision-ring-one" />
+                <div className="vision-ring vision-ring-two" />
+                <div className="vision-glow" />
+              </div>
+              <div className="relative z-10 mx-auto grid w-full max-w-6xl items-end gap-12 lg:grid-cols-[1.05fr_.95fr]">
+                <div className="max-w-2xl">
+                  <p className="mb-8 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[.24em] text-[#d1a77d]">
+                    <span className="h-px w-8 bg-[#d1a77d]" /> Independent engineer · Addis Ababa
+                  </p>
+                  <h1 className="font-editorial text-6xl font-normal leading-[.94] tracking-[-.045em] text-[#f4ede2] sm:text-7xl lg:text-[6.5rem]">
+                    Estifanos<span className="text-[#c7805e]">.</span>
+                  </h1>
+                  <p className="mt-7 max-w-lg text-lg leading-8 text-[#c2b8ae] sm:text-xl">
+                    I build thoughtful software for complicated problems.
+                  </p>
+                  <div className="mt-10 flex flex-wrap items-center gap-5">
+                    <a href="#projects" className="inline-flex items-center gap-3 rounded-full bg-[#e8d7c4] px-6 py-3 font-mono text-xs font-semibold text-[#211a17] transition hover:bg-white">
+                      Explore selected work <span aria-hidden="true">↘</span>
+                    </a>
+                    <a href="#contact" className="font-mono text-xs text-[#d2c7bc] underline decoration-white/20 underline-offset-4 hover:text-white">Get in touch</a>
+                  </div>
+                </div>
+                <div className="hidden justify-self-end pb-2 lg:block">
+                  <p className="max-w-xs border-l border-[#c7805e]/60 pl-5 text-sm leading-7 text-[#a99d92]">Backend systems, applied AI, and full-stack products—made with care for the details beneath the surface.</p>
+                  <p className="mt-8 pl-5 font-mono text-[10px] uppercase tracking-[.2em] text-[#776c64]">Selected work · 2024—26</p>
+                </div>
+              </div>
+            </section>
             <HeroSection />
             <AboutSection />
             <ProjectsSection />

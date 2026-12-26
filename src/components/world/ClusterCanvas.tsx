@@ -558,6 +558,33 @@ export function ClusterCanvas({
     const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
     scene.add(terrainMesh);
 
+    // A quiet chessboard stage for the project-growth prologue. The terrain remains
+    // underneath for the existing free-roam experience after the intro is dismissed.
+    const board = new THREE.Group();
+    board.position.set(0, getTerrainHeight(0, 0) + 0.18, 0);
+    const tileGeo = new THREE.BoxGeometry(5.5, 0.28, 5.5);
+    const lightTile = new THREE.MeshStandardMaterial({ color: 0xcab9a2, roughness: 0.76 });
+    const darkTile = new THREE.MeshStandardMaterial({ color: 0x40332f, roughness: 0.82 });
+    for (let row = 0; row < 8; row++) {
+      for (let col = 0; col < 8; col++) {
+        const tile = new THREE.Mesh(tileGeo, (row + col) % 2 ? darkTile : lightTile);
+        tile.position.set((col - 3.5) * 5.5, 0, (row - 3.5) * 5.5);
+        board.add(tile);
+      }
+    }
+    const pawnMat = new THREE.MeshStandardMaterial({ color: 0xd7b58f, metalness: 0.24, roughness: 0.3 });
+    const pawn = new THREE.Group();
+    const pawnBase = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.25, 0.35, 40), pawnMat);
+    pawnBase.position.y = 0.28;
+    const pawnStem = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.82, 1.65, 32), pawnMat);
+    pawnStem.position.y = 1.25;
+    const pawnHead = new THREE.Mesh(new THREE.SphereGeometry(0.72, 32, 24), pawnMat);
+    pawnHead.position.y = 2.45;
+    pawn.add(pawnBase, pawnStem, pawnHead);
+    pawn.position.set(-19.25, 0.2, 19.25);
+    board.add(pawn);
+    scene.add(board);
+
     const timeShaderMaterials: THREE.ShaderMaterial[] = [
       skyMat,
       terrainMat,
