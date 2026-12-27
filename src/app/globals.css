@@ -41,8 +41,9 @@
 /* Concept direction: a quiet, sculptural studio rather than an explorable world. */
 .vision-hero {
   background:
-    radial-gradient(ellipse at 76% 47%, rgba(118, 67, 49, 0.17), transparent 36%),
-    linear-gradient(115deg, #100d0d 0%, #171211 52%, #110d0d 100%);
+    radial-gradient(ellipse at 76% 47%, rgba(232, 90, 60, 0.14), transparent 38%),
+    radial-gradient(ellipse at 18% 82%, rgba(228, 178, 105, 0.08), transparent 42%),
+    linear-gradient(125deg, #110d0f 0%, #191316 52%, var(--bg-canvas) 100%);
 }
 
 .vision-orbit {
@@ -60,10 +61,13 @@
   inset: 18%;
   border-radius: 42% 58% 63% 37% / 43% 39% 61% 57%;
   background:
-    radial-gradient(ellipse at 31% 25%, rgba(250, 222, 194, .88), transparent 9%),
-    radial-gradient(ellipse at 36% 29%, #b88769 0%, #674536 23%, #30231f 48%, #171312 72%);
-  box-shadow: inset -28px -30px 55px #090808, inset 12px 15px 30px rgba(240, 198, 164, .2), 0 35px 100px rgba(0,0,0,.55);
-  filter: drop-shadow(0 0 45px rgba(186, 112, 76, .12));
+    radial-gradient(ellipse at 31% 25%, rgba(250, 222, 194, 0.9), transparent 9%),
+    radial-gradient(ellipse at 36% 29%, #c98f6d 0%, #744638 24%, #312122 50%, #140f11 74%);
+  box-shadow:
+    inset -28px -30px 55px #090708,
+    inset 12px 15px 30px rgba(240, 198, 164, 0.22),
+    0 35px 100px rgba(0, 0, 0, 0.6);
+  filter: drop-shadow(0 0 48px rgba(232, 90, 60, 0.14));
   animation: sculpture-drift 18s ease-in-out infinite alternate;
 }
 
@@ -72,29 +76,62 @@
   position: absolute;
   inset: 13% 20% 20% 12%;
   border-radius: 58% 42% 54% 46%;
-  border: 1px solid rgba(246, 219, 194, .2);
+  border: 1px solid rgba(246, 219, 194, 0.22);
   transform: rotate(-24deg);
 }
 
 .vision-ring {
   position: absolute;
   inset: 10% 2%;
-  border: 1px solid rgba(226, 192, 165, .17);
+  border: 1px solid rgba(228, 178, 105, 0.18);
   border-radius: 50%;
-  transform: rotate(-28deg) scaleY(.42);
+  transform: rotate(-28deg) scaleY(0.42);
 }
 
-.vision-ring-two { inset: 5% 13%; transform: rotate(52deg) scaleY(.48); border-color: rgba(226, 192, 165, .1); }
-.vision-glow { position: absolute; inset: 25%; border-radius: 50%; background: #bc7856; filter: blur(100px); opacity: .12; }
+.vision-ring-one {
+  animation: ring-sway-one 24s ease-in-out infinite alternate;
+}
+
+.vision-ring-two {
+  inset: 5% 13%;
+  transform: rotate(52deg) scaleY(0.48);
+  border-color: rgba(232, 90, 60, 0.14);
+  animation: ring-sway-two 30s ease-in-out infinite alternate;
+}
+
+.vision-glow {
+  position: absolute;
+  inset: 25%;
+  border-radius: 50%;
+  background: #d97352;
+  filter: blur(105px);
+  opacity: 0.14;
+}
 
 @keyframes sculpture-drift {
-  from { transform: rotate(-8deg) translate3d(-5px, 4px, 0) scale(.98); }
+  from { transform: rotate(-8deg) translate3d(-5px, 4px, 0) scale(0.98); }
   to { transform: rotate(7deg) translate3d(8px, -7px, 0) scale(1.03); }
 }
 
-@media (max-width: 1023px) { .vision-orbit { right: -22vw; opacity: .48; } }
-@media (max-width: 640px) { .vision-orbit { width: 105vw; right: -55vw; opacity: .32; } }
-@media (prefers-reduced-motion: reduce) { .vision-form { animation: none; } }
+@keyframes ring-sway-one {
+  from { transform: rotate(-31deg) scaleY(0.41); }
+  to { transform: rotate(-23deg) scaleY(0.44); }
+}
+
+@keyframes ring-sway-two {
+  from { transform: rotate(49deg) scaleY(0.47); }
+  to { transform: rotate(57deg) scaleY(0.5); }
+}
+
+@media (max-width: 1023px) { .vision-orbit { right: -22vw; opacity: 0.48; } }
+@media (max-width: 640px) { .vision-orbit { width: 105vw; right: -55vw; opacity: 0.32; } }
+@media (prefers-reduced-motion: reduce) {
+  .vision-form,
+  .vision-ring-one,
+  .vision-ring-two {
+    animation: none;
+  }
+}
 
 /* Subtle architectural blueprint dot grid */
 .bg-terminal-grid {

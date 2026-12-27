@@ -31,13 +31,13 @@ export function HeroSection() {
               <span>./init-portfolio.sh --focus=backend,ai</span>
             </div>
 
-            <h1 className="font-editorial mt-6 text-4xl font-normal tracking-tight text-[#f7f0e6] sm:text-6xl sm:leading-[1.06]">
+            <h2 className="font-editorial mt-6 text-4xl font-normal tracking-tight text-[#f7f0e6] sm:text-6xl sm:leading-[1.06]">
               Hi, I&apos;m{" "}
               <span className="italic text-[#e85a3c]">{identity.name}</span>.
               <span className="mt-2 block text-[#e5d8ca]">
                 Backend &amp; AI Systems Engineer.
               </span>
-            </h1>
+            </h2>
 
             <p className="mt-5 max-w-xl text-base leading-relaxed text-[#cbbcae] sm:text-lg">
               {identity.subheadline}

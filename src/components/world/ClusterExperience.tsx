@@ -1230,7 +1230,7 @@ export function ClusterExperience() {
           )}
 
           <main id="main-content" className="flex-1">
-            <section className="vision-hero relative isolate flex min-h-[88svh] items-center overflow-hidden border-b border-white/10 px-6 py-24 sm:px-10 lg:px-16">
+            <section className="vision-hero relative isolate flex min-h-[86svh] items-center overflow-hidden border-b border-[var(--border-subtle)] px-6 py-24 sm:px-10 lg:px-16">
               <div className="vision-orbit" aria-hidden="true">
                 <div className="vision-form" />
                 <div className="vision-ring vision-ring-one" />
@@ -1239,27 +1239,40 @@ export function ClusterExperience() {
               </div>
               <div className="relative z-10 mx-auto grid w-full max-w-6xl items-end gap-12 lg:grid-cols-[1.05fr_.95fr]">
                 <div className="max-w-2xl">
-                  <p className="mb-8 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[.24em] text-[#d1a77d]">
-                    <span className="h-px w-8 bg-[#d1a77d]" /> Independent engineer · Addis Ababa
+                  <p className="mb-8 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[.24em] text-[#e4b269]">
+                    <span className="h-px w-8 bg-[#e4b269]" /> Independent engineer · {portfolioData.identity.location}
                   </p>
                   <h1 className="font-editorial text-6xl font-normal leading-[.94] tracking-[-.045em] text-[#f4ede2] sm:text-7xl lg:text-[6.5rem]">
-                    Estifanos<span className="text-[#c7805e]">.</span>
+                    Estifanos<span className="text-[#e85a3c]">.</span>
                   </h1>
-                  <p className="mt-7 max-w-lg text-lg leading-8 text-[#c2b8ae] sm:text-xl">
+                  <p className="mt-7 max-w-lg text-lg leading-8 text-[#c4b5a6] sm:text-xl">
                     I build thoughtful software for complicated problems.
                   </p>
                   <div className="mt-10 flex flex-wrap items-center gap-5">
-                    <a href="#projects" className="inline-flex items-center gap-3 rounded-full bg-[#e8d7c4] px-6 py-3 font-mono text-xs font-semibold text-[#211a17] transition hover:bg-white">
+                    <a href="#projects" className="inline-flex items-center gap-3 rounded-full bg-[#e8d7c4] px-6 py-3 font-mono text-xs font-semibold text-[#181215] transition hover:bg-white">
                       Explore selected work <span aria-hidden="true">↘</span>
                     </a>
-                    <a href="#contact" className="font-mono text-xs text-[#d2c7bc] underline decoration-white/20 underline-offset-4 hover:text-white">Get in touch</a>
+                    <a href="#top" className="font-mono text-xs text-[#d2c7bc] underline decoration-white/20 underline-offset-4 hover:text-white">
+                      Open interactive console ↓
+                    </a>
+                    <a href="#contact" className="font-mono text-xs text-[#c4b5a6] underline decoration-white/20 underline-offset-4 hover:text-white">
+                      Get in touch
+                    </a>
                   </div>
                 </div>
                 <div className="hidden justify-self-end pb-2 lg:block">
-                  <p className="max-w-xs border-l border-[#c7805e]/60 pl-5 text-sm leading-7 text-[#a99d92]">Backend systems, applied AI, and full-stack products—made with care for the details beneath the surface.</p>
-                  <p className="mt-8 pl-5 font-mono text-[10px] uppercase tracking-[.2em] text-[#776c64]">Selected work · 2024—26</p>
+                  <p className="max-w-xs border-l border-[#e85a3c]/60 pl-5 text-sm leading-7 text-[#b3a396]">
+                    Backend systems, applied AI, and full-stack products — made with care for the details beneath the surface.
+                  </p>
+                  <p className="mt-8 pl-5 font-mono text-[10px] uppercase tracking-[.2em] text-[#8a7b70]">
+                    Selected work · 2024—26
+                  </p>
                 </div>
               </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[var(--bg-canvas)] to-transparent"
+              />
             </section>
             <HeroSection />
             <AboutSection />

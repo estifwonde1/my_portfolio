@@ -396,8 +396,11 @@ export function getTerrainHeight(x: number, z: number): number {
   // Gently flatten calm amphitheater basins around each main sanctuary
   for (const lm of WORLD_LANDMARKS) {
     const d = Math.hypot(x - lm.position[0], z - lm.position[2]);
-    if (d < 24) {
-      const t = Math.max(0, Math.min(1, (d - 8.5) / 15.5));
+    // Give the central Latent Core a slightly wider flat plaza for the chessboard courtyard
+    const inner = lm.id === "core" ? 19.6 : 8.5;
+    const outer = lm.id === "core" ? 32 : 24;
+    if (d < outer) {
+      const t = Math.max(0, Math.min(1, (d - inner) / (outer - inner)));
       const smooth = t * t * (3 - 2 * t);
       h *= smooth;
     }

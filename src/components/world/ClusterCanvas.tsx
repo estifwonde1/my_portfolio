@@ -558,32 +558,313 @@ export function ClusterCanvas({
     const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
     scene.add(terrainMesh);
 
-    // A quiet chessboard stage for the project-growth prologue. The terrain remains
-    // underneath for the existing free-roam experience after the intro is dismissed.
-    const board = new THREE.Group();
-    board.position.set(0, getTerrainHeight(0, 0) + 0.18, 0);
-    const tileGeo = new THREE.BoxGeometry(5.5, 0.28, 5.5);
-    const lightTile = new THREE.MeshStandardMaterial({ color: 0xcab9a2, roughness: 0.76 });
-    const darkTile = new THREE.MeshStandardMaterial({ color: 0x40332f, roughness: 0.82 });
-    for (let row = 0; row < 8; row++) {
-      for (let col = 0; col < 8; col++) {
-        const tile = new THREE.Mesh(tileGeo, (row + col) % 2 ? darkTile : lightTile);
-        tile.position.set((col - 3.5) * 5.5, 0, (row - 3.5) * 5.5);
-        board.add(tile);
+    // Sculptural chessboard courtyard framing The Latent Core (project-growth prologue).
+    // The inner 4x4 opens cleanly around the core dais; two InstancedMeshes cut draw calls from 64 to 2.
+    const BOARD_PALETTES: Record<
+      WorldPaletteId,
+      {
+        light: number;
+        dark: number;
+        frame: number;
+        trim: number;
+        pawn: number;
+        pawnEmissive: number;
+      }
+    > = {
+      terracotta: {
+        light: 0xd4bfa4,
+        dark: 0x2b201e,
+        frame: 0x181114,
+        trim: 0xe4b269,
+        pawn: 0xf0d6b3,
+        pawnEmissive: 0x6b3a1f,
+      },
+      alabaster: {
+        light: 0xf2ece2,
+        dark: 0x32466e,
+        frame: 0xd9d0c2,
+        trim: 0x2048d5,
+        pawn: 0x222634,
+        pawnEmissive: 0x142b72,
+      },
+      indigo: {
+        light: 0xcfd4de,
+        dark: 0x172038,
+        frame: 0x0d1324,
+        trim: 0xd9c066,
+        pawn: 0xe8d9be,
+        pawnEmissive: 0x3d486e,
+      },
+    };
+    const initBoardPal = BOARD_PALETTES[stateRef.current.paletteId];
+
+    const tilePitch = 3.2;
+    const tileSize = 2.98;
+    const boardSpan = tilePitch * 8; // 25.6
+    const boardGroundY = getTerrainHeight(0, 0);
+    const boardGroup = new THREE.Group();
+    boardGroup.position.set(0, boardGroundY, 0);
+
+    // Bevelled stone border rails wrapping the 8x8 court so the inner dais sits flush on ground
+    const boardFrameMat = new THREE.MeshStandardMaterial({
+      color: initBoardPal.frame,
+      roughness: 0.62,
+      metalness: 0.34,
+    });
+    const boardTrimMat = new THREE.MeshStandardMaterial({
+      color: initBoardPal.trim,
+      emissive: initBoardPal.trim,
+      emissiveIntensity: 0.22,
+      roughness: 0.28,
+      metalness: 0.85,
+    });
+
+    const railWidth = 1.0;
+    const railHeight = 0.32;
+    const outerSpan = boardSpan + railWidth * 2;
+    const northSouthRailGeo = new THREE.BoxGeometry(outerSpan, railHeight, railWidth);
+    const eastWestRailGeo = new THREE.BoxGeometry(railWidth, railHeight, boardSpan);
+    const railOffset = boardSpan / 2 + railWidth / 2;
+
+    const northRail = new THREE.Mesh(northSouthRailGeo, boardFrameMat);
+    northRail.position.set(0, railHeight / 2 - 0.14, -railOffset);
+    const southRail = new THREE.Mesh(northSouthRailGeo, boardFrameMat);
+    southRail.position.set(0, railHeight / 2 - 0.14, railOffset);
+    const westRail = new THREE.Mesh(eastWestRailGeo, boardFrameMat);
+    westRail.position.set(-railOffset, railHeight / 2 - 0.14, 0);
+    const eastRail = new THREE.Mesh(eastWestRailGeo, boardFrameMat);
+    eastRail.position.set(railOffset, railHeight / 2 - 0.14, 0);
+    boardGroup.add(northRail, southRail, westRail, eastRail);
+
+    // Crisp recessed brass border inlay around the outer perimeter
+    const trimThick = 0.08;
+    const trimY = 0.19;
+    const nsTrimGeo = new THREE.BoxGeometry(boardSpan + 0.16, 0.04, trimThick);
+    const ewTrimGeo = new THREE.BoxGeometry(trimThick, 0.04, boardSpan + 0.16);
+    const trimOffset = boardSpan / 2 + 0.06;
+    const trimN = new THREE.Mesh(nsTrimGeo, boardTrimMat);
+    trimN.position.set(0, trimY, -trimOffset);
+    const trimS = new THREE.Mesh(nsTrimGeo, boardTrimMat);
+    trimS.position.set(0, trimY, trimOffset);
+    const trimW = new THREE.Mesh(ewTrimGeo, boardTrimMat);
+    trimW.position.set(-trimOffset, trimY, 0);
+    const trimE = new THREE.Mesh(ewTrimGeo, boardTrimMat);
+    trimE.position.set(trimOffset, trimY, 0);
+    boardGroup.add(trimN, trimS, trimW, trimE);
+
+    // Four minimal corner brass finials grounding the architectural silhouette
+    const finialGeo = new THREE.CylinderGeometry(0.14, 0.22, 0.42, 16);
+    const cornerOff = outerSpan / 2 - 0.45;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const finial = new THREE.Mesh(finialGeo, boardTrimMat);
+        finial.position.set(sx * cornerOff, 0.36, sz * cornerOff);
+        boardGroup.add(finial);
       }
     }
-    const pawnMat = new THREE.MeshStandardMaterial({ color: 0xd7b58f, metalness: 0.24, roughness: 0.3 });
+
+    // Sub-floor grout pad beneath the outer tiles (skipping center courtyard circle visually via y=-0.06)
+    const tileGeo = new THREE.BoxGeometry(tileSize, 0.18, tileSize);
+    const lightTileMat = new THREE.MeshStandardMaterial({
+      color: initBoardPal.light,
+      roughness: 0.56,
+      metalness: 0.12,
+    });
+    const darkTileMat = new THREE.MeshStandardMaterial({
+      color: initBoardPal.dark,
+      roughness: 0.68,
+      metalness: 0.22,
+    });
+
+    const lightCoords: [number, number][] = [];
+    const darkCoords: [number, number][] = [];
+    for (let row = 0; row < 8; row++) {
+      for (let col = 0; col < 8; col++) {
+        // Leave the central 4x4 open so The Latent Core dais stands unobstructed
+        if (row >= 2 && row <= 5 && col >= 2 && col <= 5) continue;
+        const tx = (col - 3.5) * tilePitch;
+        const tz = (row - 3.5) * tilePitch;
+        if ((row + col) % 2 === 0) {
+          lightCoords.push([tx, tz]);
+        } else {
+          darkCoords.push([tx, tz]);
+        }
+      }
+    }
+
+    const tileDummy = new THREE.Object3D();
+    const lightTilesMesh = new THREE.InstancedMesh(
+      tileGeo,
+      lightTileMat,
+      lightCoords.length
+    );
+    lightCoords.forEach(([tx, tz], idx) => {
+      // Top surface at y = +0.04, safely beneath dais outerHalo (y = 0.08)
+      tileDummy.position.set(tx, -0.05, tz);
+      tileDummy.updateMatrix();
+      lightTilesMesh.setMatrixAt(idx, tileDummy.matrix);
+    });
+    lightTilesMesh.instanceMatrix.needsUpdate = true;
+
+    const darkTilesMesh = new THREE.InstancedMesh(
+      tileGeo,
+      darkTileMat,
+      darkCoords.length
+    );
+    darkCoords.forEach(([tx, tz], idx) => {
+      tileDummy.position.set(tx, -0.05, tz);
+      tileDummy.updateMatrix();
+      darkTilesMesh.setMatrixAt(idx, tileDummy.matrix);
+    });
+    darkTilesMesh.instanceMatrix.needsUpdate = true;
+    boardGroup.add(lightTilesMesh, darkTilesMesh);
+
+    // Sculpted turned-brass / porcelain Pawn silhouette (LatheGeometry)
+    const pawnMat = new THREE.MeshStandardMaterial({
+      color: initBoardPal.pawn,
+      emissive: initBoardPal.pawnEmissive,
+      emissiveIntensity: 0.28,
+      metalness: 0.36,
+      roughness: 0.26,
+    });
+    const companionMat = new THREE.MeshStandardMaterial({
+      color: initBoardPal.dark,
+      emissive: initBoardPal.trim,
+      emissiveIntensity: 0.08,
+      metalness: 0.42,
+      roughness: 0.4,
+    });
+
+    const pawnProfile = [
+      new THREE.Vector2(0.0, 0.0),
+      new THREE.Vector2(0.95, 0.0),
+      new THREE.Vector2(0.92, 0.16),
+      new THREE.Vector2(0.76, 0.28),
+      new THREE.Vector2(0.78, 0.38),
+      new THREE.Vector2(0.56, 0.56),
+      new THREE.Vector2(0.42, 1.15),
+      new THREE.Vector2(0.32, 1.56),
+      new THREE.Vector2(0.54, 1.66),
+      new THREE.Vector2(0.48, 1.76),
+      new THREE.Vector2(0.28, 1.84),
+      new THREE.Vector2(0.52, 2.04),
+      new THREE.Vector2(0.62, 2.34),
+      new THREE.Vector2(0.52, 2.66),
+      new THREE.Vector2(0.26, 2.86),
+      new THREE.Vector2(0.0, 2.92),
+    ];
+    const pawnGeo = new THREE.LatheGeometry(pawnProfile, 36);
     const pawn = new THREE.Group();
-    const pawnBase = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.25, 0.35, 40), pawnMat);
-    pawnBase.position.y = 0.28;
-    const pawnStem = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.82, 1.65, 32), pawnMat);
-    pawnStem.position.y = 1.25;
-    const pawnHead = new THREE.Mesh(new THREE.SphereGeometry(0.72, 32, 24), pawnMat);
-    pawnHead.position.y = 2.45;
-    pawn.add(pawnBase, pawnStem, pawnHead);
-    pawn.position.set(-19.25, 0.2, 19.25);
-    board.add(pawn);
-    scene.add(board);
+    const pawnBody = new THREE.Mesh(pawnGeo, pawnMat);
+    pawn.add(pawnBody);
+
+    // Subtle ascending halo ring that blossoms as the pawn reaches promotion
+    const pawnHaloMat = new THREE.MeshBasicMaterial({
+      color: initBoardPal.trim,
+      transparent: true,
+      opacity: 0.28,
+      side: THREE.DoubleSide,
+    });
+    const pawnHalo = new THREE.Mesh(
+      new THREE.TorusGeometry(1.18, 0.032, 10, 48).rotateX(Math.PI / 2),
+      pawnHaloMat
+    );
+    pawnHalo.position.y = 0.08;
+    pawn.add(pawnHalo);
+
+    // Promotion crown ring hovering softly above the pawn
+    const promotionRingMat = new THREE.MeshBasicMaterial({
+      color: initBoardPal.trim,
+      transparent: true,
+      opacity: 0.0,
+    });
+    const promotionRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.66, 0.038, 10, 48),
+      promotionRingMat
+    );
+    promotionRing.position.y = 3.35;
+    pawn.add(promotionRing);
+
+    const pawnLight = new THREE.PointLight(initBoardPal.trim, 2.6, 14, 1.6);
+    pawnLight.position.set(0, 2.2, 0);
+    pawn.add(pawnLight);
+
+    // Perimeter progression path from SW origin (row 7, col 0) → SE → NE promotion (row 0, col 7)
+    const squareToXZ = (row: number, col: number): [number, number] => [
+      (col - 3.5) * tilePitch,
+      (row - 3.5) * tilePitch,
+    ];
+    const pawnWaypoints: [number, number][] = [
+      squareToXZ(7, 0),
+      squareToXZ(7, 2),
+      squareToXZ(7, 4),
+      squareToXZ(7, 6),
+      squareToXZ(6, 7),
+      squareToXZ(4, 7),
+      squareToXZ(2, 7),
+      squareToXZ(0, 7),
+    ];
+    pawn.position.set(pawnWaypoints[0][0], 0.05, pawnWaypoints[0][1]);
+    boardGroup.add(pawn);
+
+    // Next-square destination marker ring
+    const nextSquareMat = new THREE.MeshBasicMaterial({
+      color: initBoardPal.trim,
+      transparent: true,
+      opacity: 0.45,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const nextSquareRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.95, 1.12, 40).rotateX(-Math.PI / 2),
+      nextSquareMat
+    );
+    nextSquareRing.position.set(pawnWaypoints[1][0], 0.075, pawnWaypoints[1][1]);
+    boardGroup.add(nextSquareRing);
+
+    // Quiet companion chess silhouettes on the far northwest corner for museum scale
+    const rookProfile = [
+      new THREE.Vector2(0.0, 0.0),
+      new THREE.Vector2(0.92, 0.0),
+      new THREE.Vector2(0.92, 0.2),
+      new THREE.Vector2(0.74, 0.42),
+      new THREE.Vector2(0.62, 2.05),
+      new THREE.Vector2(0.82, 2.32),
+      new THREE.Vector2(0.82, 2.95),
+      new THREE.Vector2(0.56, 2.95),
+      new THREE.Vector2(0.56, 2.66),
+      new THREE.Vector2(0.0, 2.66),
+    ];
+    const rookMesh = new THREE.Mesh(
+      new THREE.LatheGeometry(rookProfile, 24),
+      companionMat
+    );
+    const [rookX, rookZ] = squareToXZ(0, 0);
+    rookMesh.position.set(rookX, 0.05, rookZ);
+    boardGroup.add(rookMesh);
+
+    const bishopProfile = [
+      new THREE.Vector2(0.0, 0.0),
+      new THREE.Vector2(0.9, 0.0),
+      new THREE.Vector2(0.84, 0.22),
+      new THREE.Vector2(0.64, 0.45),
+      new THREE.Vector2(0.42, 1.85),
+      new THREE.Vector2(0.62, 2.0),
+      new THREE.Vector2(0.32, 2.15),
+      new THREE.Vector2(0.58, 2.68),
+      new THREE.Vector2(0.32, 3.22),
+      new THREE.Vector2(0.18, 3.45),
+      new THREE.Vector2(0.0, 3.55),
+    ];
+    const bishopMesh = new THREE.Mesh(
+      new THREE.LatheGeometry(bishopProfile, 28),
+      companionMat
+    );
+    const [bishopX, bishopZ] = squareToXZ(0, 1);
+    bishopMesh.position.set(bishopX, 0.05, bishopZ);
+    boardGroup.add(bishopMesh);
+
+    scene.add(boardGroup);
 
     const timeShaderMaterials: THREE.ShaderMaterial[] = [
       skyMat,
@@ -1155,6 +1436,12 @@ export function ClusterCanvas({
     const cHemiGnd = new THREE.Color();
     const cAmb = new THREE.Color();
     const cSunL = new THREE.Color();
+    const cBoardLight = new THREE.Color();
+    const cBoardDark = new THREE.Color();
+    const cBoardFrame = new THREE.Color();
+    const cBoardTrim = new THREE.Color();
+    const cPawn = new THREE.Color();
+    const cPawnEmissive = new THREE.Color();
 
     const animate = () => {
       if (isDisposed || stateRef.current.paused || document.hidden) {
@@ -1259,6 +1546,27 @@ export function ClusterCanvas({
         ambientLight.color.lerp(cAmb, step);
         dirLight.color.lerp(cSunL, step);
 
+        const bp = BOARD_PALETTES[stateRef.current.paletteId];
+        cBoardLight.setHex(bp.light);
+        cBoardDark.setHex(bp.dark);
+        cBoardFrame.setHex(bp.frame);
+        cBoardTrim.setHex(bp.trim);
+        cPawn.setHex(bp.pawn);
+        cPawnEmissive.setHex(bp.pawnEmissive);
+        lightTileMat.color.lerp(cBoardLight, step);
+        darkTileMat.color.lerp(cBoardDark, step);
+        boardFrameMat.color.lerp(cBoardFrame, step);
+        boardTrimMat.color.lerp(cBoardTrim, step);
+        boardTrimMat.emissive.lerp(cBoardTrim, step);
+        pawnMat.color.lerp(cPawn, step);
+        pawnMat.emissive.lerp(cPawnEmissive, step);
+        companionMat.color.lerp(cBoardDark, step);
+        companionMat.emissive.lerp(cBoardTrim, step);
+        pawnHaloMat.color.lerp(cBoardTrim, step);
+        promotionRingMat.color.lerp(cBoardTrim, step);
+        nextSquareMat.color.lerp(cBoardTrim, step);
+        pawnLight.color.lerp(cBoardTrim, step);
+
         bloomPass.strength = THREE.MathUtils.lerp(
           bloomPass.strength,
           pal.bloomStrength,
@@ -1288,15 +1596,15 @@ export function ClusterCanvas({
 
       // 3. Camera & Free-Roam 3D Flight
       if (!stateRef.current.entered) {
-        const introAngle = reduced ? 0.35 : elapsed * 0.055;
+        const introAngle = reduced ? 0.36 : elapsed * 0.06 - 0.32;
         camera.position.set(
-          Math.sin(introAngle) * 52,
-          19.5 + (reduced ? 0 : Math.sin(elapsed * 0.2) * 3.2),
-          Math.cos(introAngle) * 52
+          Math.sin(introAngle) * 44,
+          20.5 + (reduced ? 0 : Math.sin(elapsed * 0.22) * 2.4),
+          Math.cos(introAngle) * 44
         );
-        camera.lookAt(0, 4.2, -16);
+        camera.lookAt(0, 3.2, -3.5);
         nav.camPos.copy(camera.position);
-        nav.lookTarget.set(0, 4.2, -16);
+        nav.lookTarget.set(0, 3.2, -3.5);
       } else {
         if (stateRef.current.drawerOpen) {
           if (nav.keys.size > 0) {
@@ -1666,6 +1974,66 @@ export function ClusterCanvas({
       for (const entry of sanctuaryLights) {
         entry.light.visible =
           camera.position.distanceTo(entry.basePos) < entry.maxDist;
+      }
+
+      // 5b. Animate Chessboard Prologue Pawn progression & promotion crown
+      {
+        const totalSteps = pawnWaypoints.length - 1;
+        const stepDuration = 2.6;
+        const cycleDuration = totalSteps * stepDuration + 3.2; // pause on promotion square
+        const cyc = reduced ? 0 : elapsed % cycleDuration;
+        let px = pawnWaypoints[0][0];
+        let pz = pawnWaypoints[0][1];
+        let hopY = 0;
+        let promotionAmt = 0;
+        let nextIdx = 1;
+
+        if (cyc < totalSteps * stepDuration) {
+          const seg = Math.min(totalSteps - 1, Math.floor(cyc / stepDuration));
+          const local = (cyc - seg * stepDuration) / stepDuration;
+          // Rest briefly on the square, then arc cleanly to the next waypoint
+          const moveT = local < 0.42 ? 0 : clamp((local - 0.42) / 0.58, 0, 1);
+          const eased = moveT * moveT * (3 - 2 * moveT);
+          const from = pawnWaypoints[seg];
+          const to = pawnWaypoints[seg + 1];
+          px = THREE.MathUtils.lerp(from[0], to[0], eased);
+          pz = THREE.MathUtils.lerp(from[1], to[1], eased);
+          hopY = Math.sin(moveT * Math.PI) * 1.15;
+          nextIdx = seg + 1;
+          promotionAmt = (seg + eased) / totalSteps;
+        } else {
+          const holdT = (cyc - totalSteps * stepDuration) / 3.2;
+          const last = pawnWaypoints[totalSteps];
+          px = last[0];
+          pz = last[1];
+          hopY = Math.sin(holdT * Math.PI) * 0.95;
+          promotionAmt = 1.0;
+          nextIdx = 0;
+        }
+
+        const growthScale = 1 + promotionAmt * 0.24;
+        pawn.position.set(px, 0.05 + hopY, pz);
+        pawn.scale.setScalar(growthScale);
+        pawnHaloMat.opacity =
+          0.26 + promotionAmt * 0.45 + (reduced ? 0 : Math.sin(elapsed * 2.4) * 0.08);
+        pawnHalo.scale.setScalar(1 + (reduced ? 0 : Math.sin(elapsed * 1.8) * 0.06));
+
+        const promoGlow = clamp((promotionAmt - 0.72) / 0.28, 0, 1);
+        promotionRingMat.opacity = promoGlow * 0.85;
+        promotionRing.rotation.x = Math.PI * 0.42 + Math.sin(elapsed * 1.2) * 0.14;
+        promotionRing.rotation.y = elapsed * 1.1;
+        promotionRing.position.y = 3.25 + (reduced ? 0 : Math.sin(elapsed * 2.2) * 0.12);
+
+        const nextWp = pawnWaypoints[nextIdx];
+        nextSquareRing.position.set(nextWp[0], 0.075, nextWp[1]);
+        const ringPulse = reduced ? 1 : 0.92 + Math.sin(elapsed * 3.0) * 0.12;
+        nextSquareRing.scale.setScalar(ringPulse);
+        nextSquareMat.opacity = 0.25 + (1 - promoGlow) * 0.28;
+
+        pawnLight.visible = camera.position.distanceTo(pawn.position) < 75;
+        if (pawnLight.visible) {
+          pawnLight.intensity = 2.2 + promoGlow * 2.8;
+        }
       }
 
       // 6. Animate Levitating Wilderness Relics
